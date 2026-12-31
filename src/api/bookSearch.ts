@@ -30,15 +30,31 @@ export async function searchVolumes(
   query: string,
   fetchImpl: typeof fetch = fetch,
 ): Promise<VolumeResult[]> {
+  const term = query.trim()
+  if (!term) return []
+
   let google: VolumeResult[] = []
   let googleError = false
+
+  const openLibTask = searchOpenLibrary(term, fetchImpl)
+
   try {
-    google = await searchGoogleBooks(query, fetchImpl)
+    google = await searchGoogleBooks(term, fetchImpl)
   } catch {
     googleError = true
   }
-  const openLib = await searchOpenLibrary(query, fetchImpl)
-  if (googleError || google.length === 0) return openLib
+
+  if (googleError || google.length === 0) {
+    return openLibTask
+  }
+
+  const openLib = await Promise.race([
+    openLibTask,
+    new Promise<VolumeResult[]>((resolve) => {
+      globalThis.setTimeout(() => resolve([]), 4_000)
+    }),
+  ])
+
   if (openLib.length === 0) return google
   return mergeVolumeResults(google, openLib)
 }

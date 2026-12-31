@@ -10,13 +10,17 @@ test.setTimeout(360_000)
 
 let preview: ChildProcessWithoutNullStreams | null = null
 
+const PWA_DIST = 'dist-pwa-e2e'
+
 function buildApp(buildId: string) {
-  rmSync('dist', { recursive: true, force: true })
+  rmSync(PWA_DIST, { recursive: true, force: true })
   execSync('npm run build', {
     stdio: 'inherit',
     env: {
       ...process.env,
+      VITE_BUILD_OUT_DIR: PWA_DIST,
       VITE_ENABLE_SW: 'true',
+      VITE_E2E: 'true',
       VITE_E2E_BUILD_ID: buildId,
       VITE_BASE_PATH: '/leituras/',
       VITE_APP_VERSION: buildId,
@@ -41,11 +45,14 @@ async function waitForServer(url: string) {
 
 function startPreview() {
   preview = spawn(
-    'npm',
+    'npx',
     [
-      'run',
+      'vite',
       'preview',
-      '--',
+      '--outDir',
+      PWA_DIST,
+      '--base',
+      '/leituras/',
       '--host',
       '127.0.0.1',
       '--port',

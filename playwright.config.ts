@@ -26,6 +26,11 @@ export default defineConfig({
     testIgnore: /pwa-update\.spec\.ts/,
   },
   {
+    name: 'webkit',
+    use: { ...devices['iPhone 13'] },
+    testMatch: /app\.spec\.ts/,
+  },
+  {
     name: 'pwa-update',
     use: {
       ...devices['iPhone 13'],
@@ -33,11 +38,7 @@ export default defineConfig({
     },
     testMatch: /pwa-update\.spec\.ts/,
     timeout: 360_000,
-  },
-  {
-    name: 'webkit',
-    use: { ...devices['iPhone 13'] },
-    testMatch: /app\.spec\.ts/,
+    dependencies: ['chromium', 'webkit'],
   },
   ],
   expect: {

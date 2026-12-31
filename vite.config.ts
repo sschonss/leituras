@@ -23,8 +23,13 @@ export default defineConfig(({ mode }) => {
     process.env.VITE_APP_BUILD_TIME = new Date().toISOString()
   }
 
+  const outDir = process.env.VITE_BUILD_OUT_DIR || env.VITE_BUILD_OUT_DIR || 'dist'
+
   return {
     base,
+    build: {
+      outDir,
+    },
     plugins: [
       react(),
       tailwindcss(),

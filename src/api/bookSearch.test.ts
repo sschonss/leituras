@@ -66,6 +66,21 @@ describe('bookSearch', () => {
     expect(new GoogleBooksQuotaError().name).toBe('GoogleBooksQuotaError')
   })
 
+  it('does not wait for a slow Open Library response when Google succeeds', async () => {
+    const fetchImpl: typeof fetch = async (input) => {
+      const url = String(input)
+      if (url.includes('googleapis.com')) {
+        return new Response(JSON.stringify(fixture), { status: 200 })
+      }
+      await new Promise((resolve) => setTimeout(resolve, 30_000))
+      return new Response(JSON.stringify({ docs: [] }), { status: 200 })
+    }
+    const start = Date.now()
+    const hits = await searchVolumes('livro', fetchImpl)
+    expect(hits[0].titulo).toBe('Livro Teste')
+    expect(Date.now() - start).toBeLessThan(4_800)
+  }, 8_000)
+
   it('uses google when healthy', async () => {
     const fetchImpl: typeof fetch = async (input) => {
       const url = String(input)

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
   Page,
@@ -46,24 +46,36 @@ export function AddBookPage() {
   const [aiJson, setAiJson] = useState('')
   const [aiError, setAiError] = useState('')
   const [form, setForm] = useState(createBook())
+  const searchGenRef = useRef(0)
 
   const runSearch = async (term: string) => {
+    const gen = ++searchGenRef.current
     const q = term.trim()
     if (!q) {
+      if (gen !== searchGenRef.current) return
       setResults([])
+      setLoading(false)
       return
     }
     setLoading(true)
     try {
-      setResults(await searchVolumes(q))
+      const hits = await searchVolumes(q)
+      if (gen !== searchGenRef.current) return
+      setResults(hits)
+    } catch {
+      if (gen !== searchGenRef.current) return
+      setResults([])
     } finally {
-      setLoading(false)
+      if (gen === searchGenRef.current) setLoading(false)
     }
   }
 
   useEffect(() => {
     if (mode !== 'busca') return
     void runSearch(debouncedQuery)
+    return () => {
+      searchGenRef.current += 1
+    }
   }, [debouncedQuery, mode])
 
   const addVolume = async (v: VolumeResult) => {
@@ -141,6 +153,11 @@ export function AddBookPage() {
                 placeholder="Ex.: Senhor dos Anéis"
                 value={query}
                 onInput={(e) => setQuery(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key !== 'Enter') return
+                  e.preventDefault()
+                  void runSearch(query)
+                }}
               />
             </List>
           </div>

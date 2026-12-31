@@ -1,5 +1,6 @@
 import { loadAppSettings } from '../lib/appSettings'
 import { pickCoverUrl } from '../lib/coverMatch'
+import { fetchWithTimeout } from './fetchWithTimeout'
 
 export interface VolumeResult {
   id: string
@@ -87,7 +88,12 @@ export async function searchGoogleBooks(
   const key = loadAppSettings().googleBooksApiKey
   const keyParam = key ? `&key=${encodeURIComponent(key)}` : ''
   const url = `https://www.googleapis.com/books/v1/volumes?q=${q}&maxResults=12&langRestrict=pt${keyParam}`
-  const res = await fetchImpl(url)
+  let res: Response
+  try {
+    res = await fetchWithTimeout(url, undefined, fetchImpl)
+  } catch {
+    throw new GoogleBooksQuotaError()
+  }
   if (res.status === 429) throw new GoogleBooksQuotaError()
   if (!res.ok) throw new Error(`google-books-${res.status}`)
   const data = (await res.json()) as { items?: GoogleVolume[] }

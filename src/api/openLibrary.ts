@@ -1,5 +1,6 @@
 import type { VolumeResult } from './googleBooks'
 import { pickCoverUrl } from '../lib/coverMatch'
+import { fetchWithTimeout } from './fetchWithTimeout'
 
 interface OlDoc {
   title?: string
@@ -42,10 +43,18 @@ export async function searchOpenLibrary(
   query: string,
   fetchImpl: typeof fetch = fetch,
 ): Promise<VolumeResult[]> {
+  if (import.meta.env.VITE_E2E === 'true') {
+    return []
+  }
   const q = encodeURIComponent(query.trim())
   if (!q) return []
   const url = `https://openlibrary.org/search.json?q=${q}&limit=12`
-  const res = await fetchImpl(url)
+  let res: Response
+  try {
+    res = await fetchWithTimeout(url, undefined, fetchImpl)
+  } catch {
+    return []
+  }
   if (!res.ok) return []
   const data = (await res.json()) as { docs?: OlDoc[] }
   return (data.docs ?? []).map(mapOpenLibraryDoc).filter((v) => v.titulo)
