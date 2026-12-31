@@ -1,0 +1,41 @@
+@import 'tailwindcss';
+@import 'konsta/react/theme.css';
+
+@source '../src/**/*.{js,ts,jsx,tsx}';
+
+@theme {
+  --font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display',
+    system-ui, sans-serif;
+  --color-brand: #4f46e5;
+  --color-brand-soft: #818cf8;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+.k-page {
+  padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));
+}
+
+.page-stack {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+}
+
+.segment-wrap {
+  padding: 0 1rem 0.75rem;
+}
+
+.cover-shadow {
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
+}
