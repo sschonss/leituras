@@ -7,15 +7,22 @@ interface PageNavbarProps {
   subtitle?: string
   back?: boolean
   right?: ReactNode
+  large?: boolean
 }
 
-export function PageNavbar({ title, subtitle, back, right }: PageNavbarProps) {
+export function PageNavbar({
+  title,
+  subtitle,
+  back,
+  right,
+  large,
+}: PageNavbarProps) {
   const navigate = useNavigate()
   return (
     <Navbar
+      large={large}
       title={title}
       subtitle={subtitle}
-      className="safe-pt"
       left={
         back ? (
           <NavbarBackLink text="Voltar" showText onClick={() => navigate(-1)} />

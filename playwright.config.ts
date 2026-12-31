@@ -19,7 +19,21 @@ export default defineConfig({
     timeout: 120_000,
   },
   projects: [
-    { name: 'chromium', use: { ...devices['iPhone 13'] } },
-    { name: 'webkit', use: { ...devices['iPhone 13'] } },
+  {
+    name: 'chromium',
+    use: { ...devices['iPhone 13'] },
+    testMatch: /.*\.spec\.ts/,
+  },
+  {
+    name: 'webkit',
+    use: { ...devices['iPhone 13'] },
+    testMatch: /app\.spec\.ts/,
+  },
   ],
+  expect: {
+    toHaveScreenshot: {
+      maxDiffPixelRatio: 0.03,
+    },
+  },
+  snapshotPathTemplate: '{testDir}/{testFileDir}/{testFileName}-snapshots/{arg}{ext}',
 })

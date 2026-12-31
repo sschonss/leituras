@@ -1,5 +1,6 @@
-import { ListItem, Icon } from 'konsta/react'
+import { ListItem, Progressbar } from 'konsta/react'
 import { BookCover } from './BookCover'
+import { AppIcon } from './AppIcon'
 import type { Book } from '../types/book'
 import { progressPercent } from '../lib/bookFactory'
 
@@ -14,7 +15,7 @@ export function BookListItem({ book, subtitle, onClick }: BookListItemProps) {
   const sub =
     subtitle ??
     (book.status === 'lendo'
-      ? `${pct}% · pág. ${book.pagina_atual}${book.paginas ? `/${book.paginas}` : ''}`
+      ? `pág. ${book.pagina_atual}${book.paginas ? ` de ${book.paginas}` : ''} · ${pct}%`
       : book.autores)
 
   return (
@@ -22,18 +23,27 @@ export function BookListItem({ book, subtitle, onClick }: BookListItemProps) {
       onClick={onClick}
       title={book.titulo}
       subtitle={sub}
+      text={
+        book.status === 'lendo' && book.paginas > 0 ? (
+          <div className="mt-2 pr-2">
+            <Progressbar progress={pct / 100} />
+          </div>
+        ) : undefined
+      }
       media={
-        <BookCover src={book.capa} titulo={book.titulo} className="w-12 h-16" />
+        <BookCover
+          src={book.capa}
+          titulo={book.titulo}
+          className="w-14 h-[4.25rem] cover-shadow"
+        />
       }
       after={
         book.status === 'lidos' && book.nota ? (
-          <span className="text-amber-500 text-sm font-medium">{book.nota}★</span>
+          <span className="text-amber-500 text-sm font-semibold tabular-nums">
+            {book.nota}★
+          </span>
         ) : (
-          <Icon
-            ios="chevron_right"
-            material="chevron_right"
-            className="opacity-40"
-          />
+          <AppIcon name="chevron_right" size={18} className="opacity-35" />
         )
       }
     />

@@ -45,7 +45,7 @@ test('deep link de importação', async ({ page }) => {
     .replace(/=+$/, '')
   await page.goto(`./#/importar?dados=${payload}`)
   await page.getByRole('button', { name: 'Adicionar à biblioteca' }).click()
-  await expect(page.getByText('Deep Link')).toBeVisible()
+  await expect(page.locator('.k-navbar').getByText('Deep Link')).toBeVisible()
 })
 
 test('move entre listas e avalia', async ({ page }) => {

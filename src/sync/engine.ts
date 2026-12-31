@@ -101,6 +101,8 @@ export function seedDemoIfEmpty(): Promise<void> {
   return (async () => {
     const count = await db.livros.count()
     if (count > 0) return
+    const cover = (file: string) =>
+      `${import.meta.env.BASE_URL}demo-covers/${file}`
     const demo = [
       createBook({
         id: 'demo-dom-casmurro',
@@ -113,6 +115,7 @@ export function seedDemoIfEmpty(): Promise<void> {
         fim: `${new Date().getFullYear()}-06-15`,
         inicio: `${new Date().getFullYear()}-06-01`,
         categorias: 'Ficção',
+        capa: cover('dom-casmurro.jpg'),
       }),
       createBook({
         id: 'demo-hobbit',
@@ -123,6 +126,7 @@ export function seedDemoIfEmpty(): Promise<void> {
         pagina_atual: 120,
         inicio: todayIso(),
         ordem: 1,
+        capa: cover('hobbit.jpg'),
       }),
       createBook({
         id: 'demo-1984',
@@ -131,6 +135,7 @@ export function seedDemoIfEmpty(): Promise<void> {
         status: 'proximas',
         paginas: 328,
         ordem: 2,
+        capa: cover('1984.jpg'),
       }),
       createBook({
         id: 'demo-cem-anos',
@@ -138,6 +143,7 @@ export function seedDemoIfEmpty(): Promise<void> {
         autores: 'Gabriel García Márquez',
         status: 'quero_ler',
         paginas: 417,
+        capa: cover('cem-anos.jpg'),
       }),
     ]
     await db.livros.bulkPut(demo)

@@ -132,7 +132,7 @@ export function AddBookPage() {
       </Block>
       {mode === 'busca' ? (
         <>
-          <List strongIos outlineIos>
+          <List strongIos inset outlineIos>
             <ListInput
               label="Título ou ISBN"
               inputId="busca-livro"
@@ -158,7 +158,7 @@ export function AddBookPage() {
               <Preloader />
             </Block>
           ) : null}
-          <List strongIos outlineIos>
+          <List strongIos inset outlineIos>
             {results.map((r) => (
               <button
                 key={r.id}
@@ -178,7 +178,7 @@ export function AddBookPage() {
       ) : null}
       {mode === 'manual' ? (
         <>
-          <List strongIos outlineIos>
+          <List strongIos inset outlineIos>
             <ListInput
               label="Título"
               type="text"

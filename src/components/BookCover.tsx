@@ -10,16 +10,20 @@ export function BookCover({ src, titulo, className = '' }: BookCoverProps) {
       <img
         src={src}
         alt={titulo}
-        className={`object-cover rounded-lg bg-ios-light-surface-2 dark:bg-ios-dark-surface-2 shadow ${className}`}
+        className={`object-cover rounded-md bg-ios-light-surface-2 dark:bg-ios-dark-surface-2 ${className}`}
         loading="lazy"
       />
     )
   }
+  const hue = (titulo.charCodeAt(0) * 17) % 360
   return (
     <div
-      className={`flex items-center justify-center rounded-lg bg-gradient-to-br from-indigo-500 to-violet-600 text-white font-semibold text-center p-2 ${className}`}
+      className={`flex items-end justify-start rounded-md text-white font-bold text-xs p-2 cover-shadow ${className}`}
+      style={{
+        background: `linear-gradient(145deg, hsl(${hue} 62% 42%), hsl(${hue + 40} 55% 28%))`,
+      }}
     >
-      {titulo.slice(0, 2).toUpperCase()}
+      <span className="drop-shadow-sm leading-tight line-clamp-3">{titulo}</span>
     </div>
   )
 }

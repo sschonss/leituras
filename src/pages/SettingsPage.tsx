@@ -56,12 +56,12 @@ export function SettingsPage() {
 
   return (
     <Page>
-      <PageNavbar title="Ajustes" />
+      <PageNavbar large title="Ajustes" subtitle="Sync e planilha" />
       <Block className="px-4 text-sm opacity-70">
         O app funciona offline sem configurar a planilha. URL e token ficam apenas neste
         dispositivo.
       </Block>
-      <List strongIos outlineIos>
+      <List strongIos inset outlineIos>
         <ListInput
           label="URL do Apps Script"
           inputId="sync-url"

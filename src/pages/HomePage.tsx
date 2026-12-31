@@ -8,7 +8,6 @@ import {
   SegmentedButton,
   Fab,
   List,
-  Icon,
 } from 'konsta/react'
 import {
   DragDropContext,
@@ -18,6 +17,7 @@ import {
 } from '@hello-pangea/dnd'
 import { useBooksContext } from '../context/BooksContext'
 import { BookListItem } from '../components/BookListItem'
+import { AppIcon } from '../components/AppIcon'
 import { STATUS_LABELS, type BookStatus } from '../types/book'
 import { nowIso } from '../lib/bookFactory'
 import { persistReorderWithSync } from '../sync/engine'
@@ -46,8 +46,8 @@ export function HomePage() {
 
   return (
     <Page>
-      <Navbar title="Leituras" className="safe-pt" />
-      <Block className="px-4">
+      <Navbar large title="Leituras" subtitle="Sua biblioteca" />
+      <div className="segment-wrap">
         <Segmented strong rounded>
           {SEGMENTS.map((s) => (
             <SegmentedButton
@@ -59,11 +59,11 @@ export function HomePage() {
             </SegmentedButton>
           ))}
         </Segmented>
-      </Block>
+      </div>
       {loading ? (
         <Block className="text-center opacity-60">Carregando…</Block>
       ) : list.length === 0 ? (
-        <Block className="text-center opacity-60 mt-8">
+        <Block className="text-center opacity-60 mt-8 px-6">
           Nenhum livro em {STATUS_LABELS[segment].toLowerCase()}.
         </Block>
       ) : segment === 'proximas' ? (
@@ -71,7 +71,7 @@ export function HomePage() {
           <Droppable droppableId="proximas">
             {(provided) => (
               <div ref={provided.innerRef} {...provided.droppableProps}>
-                <List strongIos outlineIos>
+                <List strongIos inset outlineIos>
                   {list.map((book, index) => (
                     <Draggable key={book.id} draggableId={book.id} index={index}>
                       {(drag) => (
@@ -95,7 +95,7 @@ export function HomePage() {
           </Droppable>
         </DragDropContext>
       ) : (
-        <List strongIos outlineIos>
+        <List strongIos inset outlineIos>
           {list.map((book) => (
             <BookListItem
               key={book.id}
@@ -106,15 +106,12 @@ export function HomePage() {
         </List>
       )}
       <Fab
-        className="fab-safe fixed right-4 bottom-20"
+        className="!fixed right-4 z-40"
+        style={{
+          bottom: 'calc(5.75rem + env(safe-area-inset-bottom, 0px))',
+        }}
         aria-label="Adicionar"
-        icon={
-          <Icon
-            ios="plus"
-            material="add"
-            className="text-white"
-          />
-        }
+        icon={<AppIcon name="plus" size={26} className="text-white" strokeWidth={2.5} />}
         onClick={() => navigate('/adicionar')}
       />
     </Page>

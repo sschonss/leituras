@@ -24,14 +24,19 @@ export function StatsPage() {
 
   return (
     <Page>
-      <PageNavbar title="Estatísticas" />
-      <Block className="px-4 grid grid-cols-2 gap-3">
+      <PageNavbar large title="Estatísticas" subtitle={String(year)} />
+      <Block className="px-4 pt-2 grid grid-cols-2 gap-3">
         {cards.map((c) => (
-          <Card key={c.label} className="p-4">
-            <BlockTitle className="text-xs uppercase opacity-60 mb-1">
+          <Card
+            key={c.label}
+            className="p-4 rounded-2xl shadow-sm border border-black/5 dark:border-white/10 bg-ios-light-surface-1 dark:bg-ios-dark-surface-1"
+          >
+            <BlockTitle className="text-[11px] font-semibold tracking-wide uppercase opacity-50 mb-2">
               {c.label}
             </BlockTitle>
-            <p className="text-3xl font-bold">{c.value}</p>
+            <p className="text-[2rem] leading-none font-bold tabular-nums text-brand">
+              {c.value}
+            </p>
           </Card>
         ))}
       </Block>

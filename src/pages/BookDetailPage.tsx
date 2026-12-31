@@ -10,8 +10,8 @@ import {
   Progressbar,
   Range,
   Link,
-  Icon,
 } from 'konsta/react'
+import { AppIcon } from '../components/AppIcon'
 import { PageNavbar } from '../components/PageNavbar'
 import { db } from '../db'
 import { BookCover } from '../components/BookCover'
@@ -100,12 +100,16 @@ export function BookDetailPage() {
         back
         right={
           <Link iconOnly onClick={() => setStatusOpen(true)}>
-            <Icon ios="arrow_2_squarepath" material="sync_alt" />
+            <AppIcon name="arrow_2_squarepath" size={22} />
           </Link>
         }
       />
       <Block className="flex gap-4 px-4">
-        <BookCover src={book.capa} titulo={book.titulo} className="w-28 h-40 shrink-0" />
+        <BookCover
+          src={book.capa}
+          titulo={book.titulo}
+          className="w-28 h-40 shrink-0 cover-shadow"
+        />
         <div className="flex-1 min-w-0">
           <p className="text-sm opacity-70">{STATUS_LABELS[book.status]}</p>
           {book.paginas > 0 ? (
@@ -172,7 +176,7 @@ export function BookDetailPage() {
           <p className="text-sm leading-relaxed opacity-80">{book.descricao}</p>
         </Block>
       ) : null}
-      <List strongIos outlineIos>
+      <List strongIos inset outlineIos>
         {book.isbn ? <ListItem title="ISBN" after={book.isbn} /> : null}
         {book.editora ? <ListItem title="Editora" after={book.editora} /> : null}
         {book.publicado_em ? <ListItem title="Publicação" after={book.publicado_em} /> : null}
