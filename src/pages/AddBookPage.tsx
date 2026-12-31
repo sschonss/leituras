@@ -1,27 +1,29 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
   Page,
   Block,
-  BlockTitle,
   List,
   ListInput,
   Button,
   Segmented,
   SegmentedButton,
-  Preloader,
   Toast,
 } from 'konsta/react'
+import { searchVolumes } from '../api/bookSearch'
+import { fetchOpenLibraryByIsbn, enrichVolume } from '../api/openLibrary'
 import { searchGoogleBooks } from '../api/googleBooks'
-import { fetchOpenLibraryByIsbn, searchOpenLibrary, enrichVolume } from '../api/openLibrary'
 import { BarcodeScanner } from '../components/BarcodeScanner'
 import { BookCover } from '../components/BookCover'
+import { SectionHeader } from '../components/SectionHeader'
+import { SearchSkeleton } from '../components/SearchSkeleton'
 import { buildAiPrompt, parseAiJson } from '../lib/aiImport'
 import { createBook } from '../lib/bookFactory'
 import type { VolumeResult } from '../api/googleBooks'
 import { importBooksLocal } from '../sync/engine'
 import { useBooksContext } from '../context/BooksContext'
 import { PageNavbar } from '../components/PageNavbar'
+import { useDebounce } from '../hooks/useDebounce'
 
 type Mode = 'busca' | 'manual' | 'ia'
 
@@ -30,10 +32,12 @@ export function AddBookPage() {
   const { refresh } = useBooksContext()
   const [mode, setMode] = useState<Mode>('busca')
   const [query, setQuery] = useState('')
+  const debouncedQuery = useDebounce(query, 450)
   const [loading, setLoading] = useState(false)
   const [results, setResults] = useState<VolumeResult[]>([])
   const [scan, setScan] = useState(false)
   const [toast, setToast] = useState('')
+  const [copied, setCopied] = useState(false)
   useEffect(() => {
     if (!toast) return
     const t = window.setTimeout(() => setToast(''), 2500)
@@ -42,31 +46,37 @@ export function AddBookPage() {
   const [aiJson, setAiJson] = useState('')
   const [aiError, setAiError] = useState('')
   const [form, setForm] = useState(createBook())
+  const searchGenRef = useRef(0)
 
-  const runSearch = async () => {
+  const runSearch = async (term: string) => {
+    const gen = ++searchGenRef.current
+    const q = term.trim()
+    if (!q) {
+      if (gen !== searchGenRef.current) return
+      setResults([])
+      setLoading(false)
+      return
+    }
     setLoading(true)
     try {
-      const field = document.getElementById('busca-livro') as HTMLInputElement | null
-      const term = field?.value?.trim() || query.trim()
-      let hits = await searchGoogleBooks(term || ' ')
-      if (hits.length === 0) {
-        hits = await searchOpenLibrary(term)
-      } else {
-        hits = await Promise.all(
-          hits.map(async (h) => {
-            if (h.capa && h.paginas) return h
-            const ol = h.isbn
-              ? await fetchOpenLibraryByIsbn(h.isbn)
-              : null
-            return enrichVolume(h, ol)
-          }),
-        )
-      }
+      const hits = await searchVolumes(q)
+      if (gen !== searchGenRef.current) return
       setResults(hits)
+    } catch {
+      if (gen !== searchGenRef.current) return
+      setResults([])
     } finally {
-      setLoading(false)
+      if (gen === searchGenRef.current) setLoading(false)
     }
   }
+
+  useEffect(() => {
+    if (mode !== 'busca') return
+    void runSearch(debouncedQuery)
+    return () => {
+      searchGenRef.current += 1
+    }
+  }, [debouncedQuery, mode])
 
   const addVolume = async (v: VolumeResult) => {
     const book = createBook({
@@ -111,7 +121,9 @@ export function AddBookPage() {
   const copyPrompt = async () => {
     const prompt = buildAiPrompt(form.titulo || query, form.isbn)
     await navigator.clipboard.writeText(prompt)
+    setCopied(true)
     setToast('Prompt copiado')
+    window.setTimeout(() => setCopied(false), 2000)
   }
 
   return (
@@ -132,48 +144,54 @@ export function AddBookPage() {
       </Block>
       {mode === 'busca' ? (
         <>
-          <List strongIos inset outlineIos>
-            <ListInput
-              label="Título ou ISBN"
-              inputId="busca-livro"
-              type="text"
-              placeholder="Ex.: Senhor dos Anéis"
-              value={query}
-              onInput={(e) => setQuery(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') void runSearch()
-              }}
-            />
-          </List>
+          <div className="px-4">
+            <List strongIos inset outlineIos>
+              <ListInput
+                label="Título ou ISBN"
+                inputId="busca-livro"
+                type="search"
+                placeholder="Ex.: Senhor dos Anéis"
+                value={query}
+                onInput={(e) => setQuery(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key !== 'Enter') return
+                  e.preventDefault()
+                  void runSearch(query)
+                }}
+              />
+            </List>
+          </div>
           <Block className="flex gap-2 px-4">
-            <Button rounded large className="flex-1" onClick={runSearch}>
+            <Button rounded large className="flex-1" onClick={() => runSearch(query)}>
               Buscar
             </Button>
             <Button rounded large outline onClick={() => setScan(true)}>
               Escanear
             </Button>
           </Block>
-          {loading ? (
-            <Block className="text-center">
-              <Preloader />
-            </Block>
+          {loading ? <SearchSkeleton /> : null}
+          {!loading && results.length === 0 && debouncedQuery.trim() ? (
+            <p className="text-center text-sm opacity-50 py-6">Nenhum resultado.</p>
           ) : null}
-          <List strongIos inset outlineIos>
+          <div className="px-4 space-y-2 pb-6">
             {results.map((r) => (
               <button
-                key={r.id}
+                key={`${r.id}-${r.isbn}`}
                 type="button"
-                className="w-full text-left flex gap-3 p-4 border-b border-black/5 dark:border-white/10"
+                className="w-full flex gap-3 p-3 rounded-2xl border border-black/5 dark:border-white/10 bg-ios-light-surface-1 dark:bg-ios-dark-surface-1 text-left active:scale-[0.99] transition-transform"
                 onClick={() => addVolume(r)}
               >
-                <BookCover src={r.capa} titulo={r.titulo} className="w-12 h-16" />
-                <div>
-                  <p className="font-semibold">{r.titulo}</p>
-                  <p className="text-sm opacity-70">{r.autores}</p>
+                <BookCover src={r.capa} titulo={r.titulo} className="w-14 h-[4.25rem] cover-shadow" />
+                <div className="min-w-0 flex-1">
+                  <p className="font-semibold leading-snug line-clamp-2">{r.titulo}</p>
+                  <p className="text-sm opacity-65 line-clamp-1">{r.autores}</p>
+                  {r.paginas ? (
+                    <p className="text-xs opacity-45 mt-1">{r.paginas} págs.</p>
+                  ) : null}
                 </div>
               </button>
             ))}
-          </List>
+          </div>
         </>
       ) : null}
       {mode === 'manual' ? (
@@ -220,13 +238,15 @@ export function AddBookPage() {
         </>
       ) : null}
       {mode === 'ia' ? (
-        <Block className="px-4 space-y-3">
-          <BlockTitle>Preencher com IA</BlockTitle>
-          <p className="text-sm opacity-70">
-            Copie o prompt abaixo para o ChatGPT, Grok ou Gemini. Cole o JSON retornado no campo.
-          </p>
+        <Block className="px-4 space-y-4">
+          <SectionHeader>Preencher com IA</SectionHeader>
+          <ol className="text-sm space-y-3 opacity-80 list-decimal list-inside">
+            <li>Copie o prompt com os campos do livro.</li>
+            <li>Cole no ChatGPT, Grok ou Gemini e peça só o JSON.</li>
+            <li>Valide o JSON aqui e importe para a biblioteca.</li>
+          </ol>
           <Button outline rounded onClick={copyPrompt}>
-            Copiar prompt
+            {copied ? 'Copiado ✓' : 'Copiar prompt'}
           </Button>
           <textarea
             className="w-full min-h-40 rounded-xl border border-black/10 dark:border-white/10 bg-transparent p-3 text-sm"
@@ -249,15 +269,20 @@ export function AddBookPage() {
             setMode('busca')
             void (async () => {
               setQuery(isbn)
-              const g = await searchGoogleBooks(`isbn:${isbn}`)
-              let v = g[0] ?? null
+              let v: VolumeResult | null = null
+              try {
+                const g = await searchGoogleBooks(`isbn:${isbn}`)
+                v = g[0] ?? null
+              } catch {
+                v = null
+              }
               const ol = await fetchOpenLibraryByIsbn(isbn)
               if (v && ol) v = enrichVolume(v, ol)
               else if (!v && ol) v = ol
               if (v) await addVolume(v)
               else {
                 setToast('ISBN não encontrado')
-                await runSearch()
+                await runSearch(isbn)
               }
             })()
           }}

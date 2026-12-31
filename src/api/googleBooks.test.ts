@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import fixture from '../test/fixtures/google-volume.json'
-import { mapGoogleVolume, searchGoogleBooks } from './googleBooks'
+import {
+  GoogleBooksQuotaError,
+  mapGoogleVolume,
+  searchGoogleBooks,
+} from './googleBooks'
 
 describe('googleBooks', () => {
   it('maps volume fields', () => {
@@ -10,6 +14,14 @@ describe('googleBooks', () => {
     expect(mapped.isbn).toBe('9788535914840')
     expect(mapped.capa).toMatch(/^https:/)
     expect(mapped.autores).toContain('Autor A')
+  })
+
+  it('throws on quota exceeded', async () => {
+    const fetchImpl: typeof fetch = async () =>
+      new Response('quota', { status: 429 })
+    await expect(searchGoogleBooks('x', fetchImpl)).rejects.toBeInstanceOf(
+      GoogleBooksQuotaError,
+    )
   })
 
   it('searches with fixture fetch', async () => {

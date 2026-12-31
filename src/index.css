@@ -22,8 +22,20 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border-width: 0;
+}
+
 .k-page {
-  padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));
+  padding-bottom: calc(7rem + env(safe-area-inset-bottom, 0px));
 }
 
 .page-stack {
@@ -38,4 +50,15 @@ body {
 
 .cover-shadow {
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
+}
+
+button,
+.k-list-item,
+.k-button {
+  transition: transform 0.12s ease, opacity 0.12s ease;
+}
+
+button:active:not(:disabled),
+.k-button:active {
+  transform: scale(0.97);
 }

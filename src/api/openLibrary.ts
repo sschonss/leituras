@@ -1,4 +1,6 @@
 import type { VolumeResult } from './googleBooks'
+import { pickCoverUrl } from '../lib/coverMatch'
+import { fetchWithTimeout } from './fetchWithTimeout'
 
 interface OlDoc {
   title?: string
@@ -19,11 +21,14 @@ function olCover(coverId?: number): string {
 
 export function mapOpenLibraryDoc(doc: OlDoc): VolumeResult {
   const isbn = doc.isbn?.[0] ?? ''
+  const titulo = doc.title ?? ''
+  const autores = (doc.author_name ?? []).join(', ')
+  const rawCover = olCover(doc.cover_i)
   return {
     id: `ol-${isbn || doc.title}`,
-    titulo: doc.title ?? '',
-    autores: (doc.author_name ?? []).join(', '),
-    capa: olCover(doc.cover_i),
+    titulo,
+    autores,
+    capa: pickCoverUrl(titulo, autores, rawCover, titulo, autores),
     paginas: doc.number_of_pages_median ?? 0,
     editora: (doc.publisher ?? [])[0] ?? '',
     publicado_em: doc.first_publish_year ? String(doc.first_publish_year) : '',
@@ -38,10 +43,18 @@ export async function searchOpenLibrary(
   query: string,
   fetchImpl: typeof fetch = fetch,
 ): Promise<VolumeResult[]> {
+  if (import.meta.env.VITE_E2E === 'true') {
+    return []
+  }
   const q = encodeURIComponent(query.trim())
   if (!q) return []
   const url = `https://openlibrary.org/search.json?q=${q}&limit=12`
-  const res = await fetchImpl(url)
+  let res: Response
+  try {
+    res = await fetchWithTimeout(url, undefined, fetchImpl)
+  } catch {
+    return []
+  }
   if (!res.ok) return []
   const data = (await res.json()) as { docs?: OlDoc[] }
   return (data.docs ?? []).map(mapOpenLibraryDoc).filter((v) => v.titulo)
@@ -63,14 +76,15 @@ export async function fetchOpenLibraryByIsbn(
   const coversRes = await fetchImpl(
     `https://covers.openlibrary.org/b/isbn/${encodeURIComponent(isbn)}-L.jpg`,
   )
-  const capa = coversRes.ok
+  const rawCover = coversRes.ok
     ? `https://covers.openlibrary.org/b/isbn/${encodeURIComponent(isbn)}-L.jpg`
     : ''
+  const titulo = data.title ?? ''
   return {
     id: `ol-isbn-${isbn}`,
-    titulo: data.title ?? '',
+    titulo,
     autores: '',
-    capa,
+    capa: pickCoverUrl(titulo, '', rawCover, titulo),
     paginas: data.number_of_pages ?? 0,
     editora: (data.publishers ?? [])[0] ?? '',
     publicado_em: data.publish_date ?? '',
@@ -86,9 +100,17 @@ export function enrichVolume(
   fallback: VolumeResult | null,
 ): VolumeResult {
   if (!fallback) return base
+  const mergedCover = base.capa || fallback.capa
+  const capa = pickCoverUrl(
+    base.titulo,
+    base.autores,
+    mergedCover,
+    fallback.titulo,
+    fallback.autores,
+  )
   return {
     ...base,
-    capa: base.capa || fallback.capa,
+    capa,
     paginas: base.paginas || fallback.paginas,
     editora: base.editora || fallback.editora,
     publicado_em: base.publicado_em || fallback.publicado_em,

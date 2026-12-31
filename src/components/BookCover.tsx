@@ -1,3 +1,5 @@
+import { useState } from 'react'
+
 interface BookCoverProps {
   src: string
   titulo: string
@@ -5,13 +7,17 @@ interface BookCoverProps {
 }
 
 export function BookCover({ src, titulo, className = '' }: BookCoverProps) {
-  if (src) {
+  const [failed, setFailed] = useState(false)
+  const showImg = src && !failed
+
+  if (showImg) {
     return (
       <img
         src={src}
         alt={titulo}
         className={`object-cover rounded-md bg-ios-light-surface-2 dark:bg-ios-dark-surface-2 ${className}`}
         loading="lazy"
+        onError={() => setFailed(true)}
       />
     )
   }

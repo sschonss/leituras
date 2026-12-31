@@ -1,40 +1,56 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
   Page,
   Navbar,
-  Block,
   Segmented,
   SegmentedButton,
   Fab,
   List,
+  ListInput,
 } from 'konsta/react'
-import {
-  DragDropContext,
-  Draggable,
-  Droppable,
-  type DropResult,
-} from '@hello-pangea/dnd'
 import { useBooksContext } from '../context/BooksContext'
 import { BookListItem } from '../components/BookListItem'
 import { AppIcon } from '../components/AppIcon'
-import { STATUS_LABELS, type BookStatus } from '../types/book'
+import { ReadingHero } from '../components/ReadingHero'
+import { BookCoverGrid } from '../components/BookCoverGrid'
+import { QueueList } from '../components/QueueList'
+import { LibraryEmpty } from '../components/LibraryEmpty'
+import { PullToRefresh } from '../components/PullToRefresh'
+import { SyncStatusNavbar } from '../components/SyncStatusNavbar'
+import { SwipeBookRow } from '../components/SwipeBookRow'
+import { STATUS_LABELS, type Book, type BookStatus } from '../types/book'
 import { nowIso } from '../lib/bookFactory'
-import { persistReorderWithSync } from '../sync/engine'
+import {
+  persistBookWithSync,
+  persistDeleteWithSync,
+  persistProgressWithSync,
+  persistReorderWithSync,
+} from '../sync/engine'
+import { v4 as uuidv4 } from 'uuid'
 
 const SEGMENTS: BookStatus[] = ['lendo', 'proximas', 'quero_ler', 'lidos']
 
 export function HomePage() {
   const navigate = useNavigate()
-  const { booksByStatus, refresh, loading } = useBooksContext()
+  const { booksByStatus, refresh, loading, syncNow } = useBooksContext()
   const [segment, setSegment] = useState<BookStatus>('lendo')
+  const [filter, setFilter] = useState('')
   const list = booksByStatus(segment)
+  const filtered = useMemo(() => {
+    const q = filter.trim().toLowerCase()
+    if (!q) return list
+    return list.filter(
+      (b) =>
+        b.titulo.toLowerCase().includes(q) ||
+        b.autores.toLowerCase().includes(q),
+    )
+  }, [list, filter])
 
-  const onDragEnd = async (result: DropResult) => {
-    if (!result.destination || segment !== 'proximas') return
-    const items = [...list]
-    const [removed] = items.splice(result.source.index, 1)
-    items.splice(result.destination.index, 0, removed)
+  const heroBook = segment === 'lendo' ? filtered[0] : null
+  const restLendo = segment === 'lendo' ? filtered.slice(1) : filtered
+
+  const reorderQueue = async (items: Book[]) => {
     const reordered = items.map((b, i) => ({
       ...b,
       ordem: i + 1,
@@ -44,74 +60,126 @@ export function HomePage() {
     await refresh()
   }
 
+  const addPages = async (book: Book, delta: number) => {
+    const pagina = Math.max(0, book.pagina_atual + delta)
+    const next = { ...book, pagina_atual: pagina, atualizado_em: nowIso() }
+    await persistBookWithSync(next)
+    await persistProgressWithSync({
+      id: uuidv4(),
+      livro_id: book.id,
+      pagina,
+      data: new Date().toISOString(),
+    })
+    await refresh()
+  }
+
+  const moveToWishlist = async (book: Book) => {
+    await persistBookWithSync({
+      ...book,
+      status: 'quero_ler',
+      atualizado_em: nowIso(),
+    })
+    await refresh()
+  }
+
   return (
     <Page>
-      <Navbar large title="Leituras" subtitle="Sua biblioteca" />
-      <div className="segment-wrap">
-        <Segmented strong rounded>
-          {SEGMENTS.map((s) => (
-            <SegmentedButton
-              key={s}
-              active={segment === s}
-              onClick={() => setSegment(s)}
-            >
-              {STATUS_LABELS[s].replace('Próximas leituras', 'Próximas')}
-            </SegmentedButton>
-          ))}
-        </Segmented>
-      </div>
-      {loading ? (
-        <Block className="text-center opacity-60">Carregando…</Block>
-      ) : list.length === 0 ? (
-        <Block className="text-center opacity-60 mt-8 px-6">
-          Nenhum livro em {STATUS_LABELS[segment].toLowerCase()}.
-        </Block>
-      ) : segment === 'proximas' ? (
-        <DragDropContext onDragEnd={onDragEnd}>
-          <Droppable droppableId="proximas">
-            {(provided) => (
-              <div ref={provided.innerRef} {...provided.droppableProps}>
-                <List strongIos inset outlineIos>
-                  {list.map((book, index) => (
-                    <Draggable key={book.id} draggableId={book.id} index={index}>
-                      {(drag) => (
-                        <div
-                          ref={drag.innerRef}
-                          {...drag.draggableProps}
-                          {...drag.dragHandleProps}
-                        >
-                          <BookListItem
-                            book={book}
-                            onClick={() => navigate(`/livro/${book.id}`)}
-                          />
-                        </div>
-                      )}
-                    </Draggable>
-                  ))}
-                </List>
-                {provided.placeholder}
-              </div>
-            )}
-          </Droppable>
-        </DragDropContext>
-      ) : (
-        <List strongIos inset outlineIos>
-          {list.map((book) => (
-            <BookListItem
-              key={book.id}
-              book={book}
-              onClick={() => navigate(`/livro/${book.id}`)}
+      <Navbar
+        large
+        title="Leituras"
+        subtitle="Sua biblioteca"
+        right={<SyncStatusNavbar />}
+      />
+      <PullToRefresh onRefresh={syncNow}>
+        <div className="px-4 pb-2">
+          <List inset strongIos>
+            <ListInput
+              type="search"
+              placeholder="Buscar por título ou autor"
+              value={filter}
+              onInput={(e) => setFilter(e.target.value)}
             />
-          ))}
-        </List>
-      )}
+          </List>
+        </div>
+        <div className="segment-wrap">
+          <Segmented strong rounded>
+            {SEGMENTS.map((s) => (
+              <SegmentedButton
+                key={s}
+                active={segment === s}
+                onClick={() => setSegment(s)}
+              >
+                {STATUS_LABELS[s].replace('Próximas leituras', 'Próximas')}
+              </SegmentedButton>
+            ))}
+          </Segmented>
+        </div>
+        {loading ? (
+          <p className="text-center opacity-60 py-8">Carregando…</p>
+        ) : filtered.length === 0 ? (
+          <LibraryEmpty
+            status={segment}
+            onAction={() => navigate('/adicionar')}
+          />
+        ) : segment === 'lendo' ? (
+          <>
+            {heroBook ? (
+              <ReadingHero
+                book={heroBook}
+                onOpen={() => navigate(`/livro/${heroBook.id}`)}
+                onAddPages={(d) => void addPages(heroBook, d)}
+              />
+            ) : null}
+            {restLendo.length > 0 ? (
+              <List strongIos inset outlineIos>
+                {restLendo.map((book) => (
+                  <SwipeBookRow
+                    key={book.id}
+                    book={book}
+                    onOpen={() => navigate(`/livro/${book.id}`)}
+                    onArchive={() => void moveToWishlist(book)}
+                    onRemove={() =>
+                      void persistDeleteWithSync(book.id).then(refresh)
+                    }
+                  />
+                ))}
+              </List>
+            ) : null}
+          </>
+        ) : segment === 'proximas' ? (
+          <QueueList
+            books={filtered}
+            onReorder={reorderQueue}
+            onOpen={(id) => navigate(`/livro/${id}`)}
+          />
+        ) : segment === 'quero_ler' || segment === 'lidos' ? (
+          <BookCoverGrid
+            books={filtered}
+            columns={segment === 'lidos' ? 3 : 2}
+            showRating={segment === 'lidos'}
+            onSelect={(id) => navigate(`/livro/${id}`)}
+          />
+        ) : (
+          <List strongIos inset outlineIos>
+            {filtered.map((book) => (
+              <BookListItem
+                key={book.id}
+                book={book}
+                onClick={() => navigate(`/livro/${book.id}`)}
+              />
+            ))}
+          </List>
+        )}
+      </PullToRefresh>
       <Fab
         className="!fixed right-4 z-40"
         style={{
           bottom: 'calc(5.75rem + env(safe-area-inset-bottom, 0px))',
         }}
         aria-label="Adicionar"
-        icon={<AppIcon name="plus" size={26} className="text-white" strokeWidth={2.5} />}
+        icon={
+          <AppIcon name="plus" size={26} className="text-white" strokeWidth={2.5} />
+        }
         onClick={() => navigate('/adicionar')}
       />
     </Page>

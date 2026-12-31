@@ -1,3 +1,7 @@
+import { loadAppSettings } from '../lib/appSettings'
+import { pickCoverUrl } from '../lib/coverMatch'
+import { fetchWithTimeout } from './fetchWithTimeout'
+
 export interface VolumeResult {
   id: string
   titulo: string
@@ -10,6 +14,10 @@ export interface VolumeResult {
   categorias: string
   descricao: string
   isbn: string
+}
+
+export class GoogleBooksQuotaError extends Error {
+  override name = 'GoogleBooksQuotaError'
 }
 
 interface GoogleVolume {
@@ -43,11 +51,20 @@ function upgradeCover(url: string): string {
 export function mapGoogleVolume(item: GoogleVolume): VolumeResult {
   const v = item.volumeInfo ?? {}
   const thumb = v.imageLinks?.thumbnail ?? v.imageLinks?.smallThumbnail ?? ''
+  const titulo = v.title ?? ''
+  const autores = (v.authors ?? []).join(', ')
+  const capa = pickCoverUrl(
+    titulo,
+    autores,
+    upgradeCover(thumb),
+    titulo,
+    autores,
+  )
   return {
     id: item.id ?? pickIsbn(v) ?? v.title ?? '',
-    titulo: v.title ?? '',
-    autores: (v.authors ?? []).join(', '),
-    capa: upgradeCover(thumb),
+    titulo,
+    autores,
+    capa,
     paginas: v.pageCount ?? 0,
     editora: v.publisher ?? '',
     publicado_em: v.publishedDate ?? '',
@@ -68,9 +85,17 @@ export async function searchGoogleBooks(
   }
   const q = encodeURIComponent(query.trim())
   if (!q) return []
-  const url = `https://www.googleapis.com/books/v1/volumes?q=${q}&maxResults=12&langRestrict=pt`
-  const res = await fetchImpl(url)
-  if (!res.ok) return []
+  const key = loadAppSettings().googleBooksApiKey
+  const keyParam = key ? `&key=${encodeURIComponent(key)}` : ''
+  const url = `https://www.googleapis.com/books/v1/volumes?q=${q}&maxResults=12&langRestrict=pt${keyParam}`
+  let res: Response
+  try {
+    res = await fetchWithTimeout(url, undefined, fetchImpl)
+  } catch {
+    throw new GoogleBooksQuotaError()
+  }
+  if (res.status === 429) throw new GoogleBooksQuotaError()
+  if (!res.ok) throw new Error(`google-books-${res.status}`)
   const data = (await res.json()) as { items?: GoogleVolume[] }
   return (data.items ?? []).map(mapGoogleVolume).filter((v) => v.titulo)
 }

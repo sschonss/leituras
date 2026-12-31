@@ -26,7 +26,7 @@ for (const { name, size, maskable } of sizes) {
       },
     }).composite([
       {
-        input: await sharp(svg).resize(Math.round(size * 0.72)).png().toBuffer(),
+        input: await sharp(svg).resize(Math.round(size * 0.8)).png().toBuffer(),
         gravity: 'centre',
       },
     ])

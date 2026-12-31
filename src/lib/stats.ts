@@ -78,3 +78,32 @@ export function computeStats(
     notaMedia: averageRating(books),
   }
 }
+
+export function booksFinishedPerMonth(
+  books: Book[],
+  year: number,
+): number[] {
+  const months = Array.from({ length: 12 }, () => 0)
+  for (const b of booksReadInYear(books, year)) {
+    if (!b.fim) continue
+    const m = Number(b.fim.slice(5, 7))
+    if (m >= 1 && m <= 12) months[m - 1] += 1
+  }
+  return months
+}
+
+export function topAuthors(
+  books: Book[],
+  limit = 5,
+): { name: string; count: number }[] {
+  const counts = new Map<string, number>()
+  for (const b of books.filter((x) => x.status === 'lidos')) {
+    const primary = (b.autores.split(',')[0] ?? b.autores).trim()
+    if (!primary) continue
+    counts.set(primary, (counts.get(primary) ?? 0) + 1)
+  }
+  return [...counts.entries()]
+    .map(([name, count]) => ({ name, count }))
+    .sort((a, b) => b.count - a.count)
+    .slice(0, limit)
+}
