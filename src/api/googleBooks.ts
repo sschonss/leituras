@@ -1,4 +1,5 @@
 import { loadAppSettings } from '../lib/appSettings'
+import { pickCoverUrl } from '../lib/coverMatch'
 
 export interface VolumeResult {
   id: string
@@ -49,11 +50,20 @@ function upgradeCover(url: string): string {
 export function mapGoogleVolume(item: GoogleVolume): VolumeResult {
   const v = item.volumeInfo ?? {}
   const thumb = v.imageLinks?.thumbnail ?? v.imageLinks?.smallThumbnail ?? ''
+  const titulo = v.title ?? ''
+  const autores = (v.authors ?? []).join(', ')
+  const capa = pickCoverUrl(
+    titulo,
+    autores,
+    upgradeCover(thumb),
+    titulo,
+    autores,
+  )
   return {
     id: item.id ?? pickIsbn(v) ?? v.title ?? '',
-    titulo: v.title ?? '',
-    autores: (v.authors ?? []).join(', '),
-    capa: upgradeCover(thumb),
+    titulo,
+    autores,
+    capa,
     paginas: v.pageCount ?? 0,
     editora: v.publisher ?? '',
     publicado_em: v.publishedDate ?? '',

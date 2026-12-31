@@ -3,7 +3,7 @@ import { test, expect } from '@playwright/test'
 async function gotoHome(page: import('@playwright/test').Page) {
   await page.goto('./')
   await expect(page.getByText('Leituras', { exact: true })).toBeVisible()
-  await expect(page.getByText('O Hobbit')).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByText('O Hobbit')).toBeVisible({ timeout: 10_000 })
 }
 
 async function openBook(page: import('@playwright/test').Page, id: string) {
@@ -11,11 +11,26 @@ async function openBook(page: import('@playwright/test').Page, id: string) {
   await page.goto(`./#/livro/${id}`)
 }
 
+async function resetAppData(page: import('@playwright/test').Page) {
+  await page.goto('./')
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) => {
+        localStorage.clear()
+        const req = indexedDB.deleteDatabase('leituras')
+        const done = () => resolve()
+        req.onsuccess = done
+        req.onerror = done
+        req.onblocked = done
+      }),
+  )
+  await page.reload()
+  await expect(page.getByText('Leituras', { exact: true })).toBeVisible()
+  await expect(page.getByText('O Hobbit')).toBeVisible({ timeout: 15_000 })
+}
+
 test.beforeEach(async ({ page }) => {
-  await page.addInitScript(() => {
-    indexedDB.deleteDatabase('leituras')
-    localStorage.clear()
-  })
+  await resetAppData(page)
 })
 
 test('adiciona livro pela busca', async ({ page }) => {
@@ -66,9 +81,20 @@ test('avalia livro', async ({ page }) => {
 })
 
 test('atualiza pagina', async ({ page }) => {
-  await openBook(page, 'demo-hobbit')
-  await page.getByRole('button', { name: '+1', exact: true }).click()
-  await expect(page.getByText(/Página \d+ de/)).toBeVisible()
+  await page.goto('./#/livro/demo-hobbit')
+  await expect(page.getByText('Página 120 de 336')).toBeVisible()
+  await page.evaluate(() => {
+    const el = document.querySelector(
+      'input[type=range]',
+    ) as HTMLInputElement | null
+    if (!el) throw new Error('missing range')
+    el.value = '130'
+    el.dispatchEvent(new Event('input', { bubbles: true }))
+    el.dispatchEvent(new Event('change', { bubbles: true }))
+  })
+  await expect(page.getByText('Página 130 de 336')).toBeVisible({
+    timeout: 10_000,
+  })
 })
 
 test('offline mantém dados', async ({ page, context }) => {

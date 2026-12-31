@@ -17,7 +17,7 @@ import { BookCoverGrid } from '../components/BookCoverGrid'
 import { QueueList } from '../components/QueueList'
 import { LibraryEmpty } from '../components/LibraryEmpty'
 import { PullToRefresh } from '../components/PullToRefresh'
-import { SyncStatusPill } from '../components/SyncStatusPill'
+import { SyncStatusNavbar } from '../components/SyncStatusNavbar'
 import { SwipeBookRow } from '../components/SwipeBookRow'
 import { STATUS_LABELS, type Book, type BookStatus } from '../types/book'
 import { nowIso } from '../lib/bookFactory'
@@ -88,7 +88,7 @@ export function HomePage() {
         large
         title="Leituras"
         subtitle="Sua biblioteca"
-        right={<SyncStatusPill />}
+        right={<SyncStatusNavbar />}
       />
       <PullToRefresh onRefresh={syncNow}>
         <div className="px-4 pb-2">

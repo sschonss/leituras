@@ -68,6 +68,10 @@ export function BookDetailPage() {
       ? `${book.descricao.slice(0, 240)}…`
       : book.descricao
 
+  const year =
+    book.publicado_em?.slice(0, 4) ||
+    (book.publicado_em ? book.publicado_em : '')
+
   const save = async (next: Book) => {
     await persistBookWithSync(next)
     setBook(next)
@@ -75,16 +79,18 @@ export function BookDetailPage() {
   }
 
   const updatePage = async (pagina: number) => {
-    const capped = book.paginas > 0 ? Math.min(pagina, book.paginas) : pagina
+    const current = (await db.livros.get(book.id)) ?? book
+    const capped =
+      current.paginas > 0 ? Math.min(pagina, current.paginas) : pagina
     const next = {
-      ...book,
+      ...current,
       pagina_atual: capped,
       atualizado_em: nowIso(),
     }
     await save(next)
     await persistProgressWithSync({
       id: uuidv4(),
-      livro_id: book.id,
+      livro_id: current.id,
       pagina: capped,
       data: new Date().toISOString(),
     })
@@ -113,122 +119,133 @@ export function BookDetailPage() {
     navigate('/')
   }
 
-  const year = book.publicado_em?.slice(0, 4)
-
   return (
     <Page>
-      <PageNavbar
-        title={book.titulo}
-        subtitle={book.autores}
-        back
-        right={
-          <Link iconOnly onClick={() => setStatusOpen(true)}>
-            <AppIcon name="arrow_2_squarepath" size={22} />
-          </Link>
-        }
-      />
-      <div className="relative h-44 overflow-hidden -mt-2">
-        {book.capa ? (
-          <img
-            src={book.capa}
-            alt=""
-            className="absolute inset-0 w-full h-full object-cover scale-110 blur-2xl opacity-70"
+      <div className="relative mb-2">
+        <div
+          className="absolute inset-x-0 top-0 h-56 sm:h-64 overflow-hidden pointer-events-none"
+          aria-hidden
+        >
+          {book.capa ? (
+            <img
+              src={book.capa}
+              alt=""
+              className="w-full h-full object-cover scale-125 blur-3xl opacity-75"
+            />
+          ) : (
+            <div className="w-full h-full bg-gradient-to-br from-indigo-600 to-violet-900" />
+          )}
+          <div className="absolute inset-0 bg-gradient-to-b from-black/30 via-ios-light-surface/60 to-ios-light-surface dark:via-ios-dark-surface/70 dark:to-ios-dark-surface" />
+        </div>
+        <div className="relative z-10">
+          <PageNavbar
+            title={book.titulo}
+            subtitle={book.autores}
+            back
+            right={
+              <Link iconOnly onClick={() => setStatusOpen(true)}>
+                <AppIcon name="arrow_2_squarepath" size={22} />
+              </Link>
+            }
           />
-        ) : (
-          <div className="absolute inset-0 bg-gradient-to-br from-indigo-600 to-violet-800" />
-        )}
-        <div className="absolute inset-0 bg-gradient-to-b from-black/10 via-transparent to-ios-light-surface dark:to-ios-dark-surface" />
-        <div className="absolute bottom-3 left-4 right-4 flex gap-4 items-end">
-          <BookCover
-            src={book.capa}
-            titulo={book.titulo}
-            className="w-24 h-36 cover-shadow"
-          />
-          <div className="min-w-0 pb-1">
-            <p className="text-xs font-semibold uppercase tracking-wide opacity-70">
-              {STATUS_LABELS[book.status]}
-            </p>
-            <h1 className="text-2xl font-bold leading-tight line-clamp-2">
-              {book.titulo}
-            </h1>
-            <p className="text-sm opacity-80 line-clamp-1">{book.autores}</p>
+          <div className="px-4 pb-3 flex gap-4 items-end">
+            <BookCover
+              src={book.capa}
+              titulo={book.titulo}
+              className="w-24 h-36 cover-shadow shrink-0"
+            />
+            <div className="min-w-0 pb-1">
+              <p className="text-[11px] font-semibold uppercase tracking-wide opacity-65">
+                {STATUS_LABELS[book.status]}
+              </p>
+              <h1 className="text-2xl font-bold leading-tight line-clamp-3 mt-0.5">
+                {book.titulo}
+              </h1>
+              <p className="text-sm opacity-75 line-clamp-1 mt-1">{book.autores}</p>
+            </div>
+          </div>
+          <div className="px-4 flex flex-wrap gap-2 pb-1">
+            {book.paginas ? (
+              <span className="text-xs font-medium px-3 py-1 rounded-full bg-black/5 dark:bg-white/10">
+                {book.paginas} páginas
+              </span>
+            ) : null}
+            {book.editora ? (
+              <span className="text-xs font-medium px-3 py-1 rounded-full bg-black/5 dark:bg-white/10">
+                {book.editora}
+              </span>
+            ) : null}
+            {year ? (
+              <span className="text-xs font-medium px-3 py-1 rounded-full bg-black/5 dark:bg-white/10">
+                {year}
+              </span>
+            ) : null}
           </div>
         </div>
       </div>
-      <div className="px-4 flex flex-wrap gap-2 -mt-1">
-        {book.paginas ? (
-          <span className="text-xs font-medium px-3 py-1 rounded-full bg-black/5 dark:bg-white/10">
-            {book.paginas} páginas
-          </span>
-        ) : null}
-        {book.editora ? (
-          <span className="text-xs font-medium px-3 py-1 rounded-full bg-black/5 dark:bg-white/10">
-            {book.editora}
-          </span>
-        ) : null}
-        {year ? (
-          <span className="text-xs font-medium px-3 py-1 rounded-full bg-black/5 dark:bg-white/10">
-            {year}
-          </span>
-        ) : null}
-      </div>
       {book.paginas > 0 || book.pagina_atual > 0 ? (
-        <Block className="px-4 mt-4">
+        <>
           <SectionHeader>Progresso</SectionHeader>
-          <p className="text-4xl font-bold tabular-nums">{pct}%</p>
-          <Range
-            className="mt-3"
-            value={book.pagina_atual}
-            min={0}
-            max={Math.max(book.paginas, book.pagina_atual, 1)}
-            step={1}
-            onInput={(e) => {
-              const v = Number(e.target.value)
-              setBook({ ...book, pagina_atual: v })
-            }}
-            onChange={(e) => {
-              void updatePage(Number(e.target.value))
-            }}
-          />
-          <div className="flex gap-2 mt-3 flex-wrap">
-            <Button
-              small
-              rounded
-              outline
-              onClick={() => updatePage(Math.max(0, book.pagina_atual - 1))}
-            >
-              −1
-            </Button>
-            <Button
-              small
-              rounded
-              outline
-              onClick={() => updatePage(book.pagina_atual + 1)}
-            >
-              +1
-            </Button>
-            <Button
-              small
-              rounded
-              outline
-              onClick={() => updatePage(book.pagina_atual + 10)}
-            >
-              +10
-            </Button>
-            <Button small rounded className="!bg-indigo-600 !text-white" onClick={markFinished}>
-              Terminei
-            </Button>
+          <div className="px-4 pb-2">
+            <p className="text-4xl font-bold tabular-nums">{pct}%</p>
+            <Range
+              className="mt-3"
+              value={book.pagina_atual}
+              min={0}
+              max={Math.max(book.paginas, book.pagina_atual, 1)}
+              step={1}
+              onInput={(e) => {
+                const v = Number(e.target.value)
+                setBook({ ...book, pagina_atual: v })
+              }}
+              onChange={(e) => {
+                void updatePage(Number(e.target.value))
+              }}
+            />
+            <div className="flex gap-2 mt-3 items-stretch">
+              <div className="flex flex-1 rounded-xl border border-black/10 dark:border-white/15 overflow-hidden divide-x divide-black/10 dark:divide-white/15">
+                {[
+                  { label: '−1', delta: -1 },
+                  { label: '+1', delta: 1 },
+                  { label: '+10', delta: 10 },
+                ].map((step) => (
+                  <button
+                    key={step.label}
+                    type="button"
+                    className="flex-1 py-2.5 text-sm font-semibold text-indigo-600 dark:text-indigo-400 active:bg-black/5 dark:active:bg-white/5"
+                    onClick={() =>
+                      updatePage(
+                        step.delta > 0
+                          ? book.pagina_atual + step.delta
+                          : Math.max(0, book.pagina_atual + step.delta),
+                      )
+                    }
+                  >
+                    {step.label}
+                  </button>
+                ))}
+              </div>
+              <Button
+                small
+                rounded
+                outline
+                className="shrink-0 min-w-[5.5rem] !text-indigo-600 dark:!text-indigo-300"
+                onClick={markFinished}
+              >
+                Terminei
+              </Button>
+            </div>
+            <p className="text-sm opacity-60 mt-2">
+              Página {book.pagina_atual}
+              {book.paginas ? ` de ${book.paginas}` : ''}
+            </p>
           </div>
-          <p className="text-sm opacity-60 mt-2">
-            Página {book.pagina_atual}
-            {book.paginas ? ` de ${book.paginas}` : ''}
-          </p>
-        </Block>
+        </>
       ) : null}
       <SectionHeader>Histórico de páginas</SectionHeader>
       <ProgressHistoryChart entries={history} />
-      <Block className="px-4 mt-4">
-        <SectionHeader>Avaliação</SectionHeader>
+      <SectionHeader>Avaliação</SectionHeader>
+      <div className="px-4">
         <StarRating
           size={38}
           value={book.nota ?? 0}
@@ -245,28 +262,30 @@ export function BookDetailPage() {
             }
           }}
         />
-      </Block>
+      </div>
       {book.descricao ? (
-        <Block className="px-4">
+        <>
           <SectionHeader>Sinopse</SectionHeader>
-          <p className="text-[15px] leading-relaxed opacity-85">{desc}</p>
-          {book.descricao.length > 240 ? (
-            <button
-              type="button"
-              className="text-indigo-600 dark:text-indigo-400 text-sm font-semibold mt-2"
-              onClick={() => setExpandedDesc((v) => !v)}
-            >
-              {expandedDesc ? 'Mostrar menos' : 'Ler mais'}
-            </button>
-          ) : null}
-        </Block>
+          <div className="px-4 pb-2">
+            <p className="text-[15px] leading-relaxed opacity-85">{desc}</p>
+            {book.descricao.length > 240 ? (
+              <button
+                type="button"
+                className="text-indigo-600 dark:text-indigo-400 text-sm font-semibold mt-2"
+                onClick={() => setExpandedDesc((v) => !v)}
+              >
+                {expandedDesc ? 'Mostrar menos' : 'Ler mais'}
+              </button>
+            ) : null}
+          </div>
+        </>
       ) : null}
       <List strongIos inset outlineIos>
         {book.isbn ? <ListItem title="ISBN" after={book.isbn} /> : null}
         {book.inicio ? <ListItem title="Início" after={book.inicio} /> : null}
         {book.fim ? <ListItem title="Conclusão" after={book.fim} /> : null}
       </List>
-      <Block className="px-4 flex flex-col gap-2 pb-10">
+      <Block className="px-4 flex flex-col gap-2 pb-6">
         <Button large rounded onClick={() => setStatusOpen(true)}>
           Mover para outra lista
         </Button>

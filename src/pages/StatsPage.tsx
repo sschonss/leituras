@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { Page, Block, Card } from 'konsta/react'
+import { Page, Card } from 'konsta/react'
 import { PageNavbar } from '../components/PageNavbar'
 import { SectionHeader } from '../components/SectionHeader'
 import { ProgressRing } from '../components/ProgressRing'
@@ -46,45 +46,49 @@ export function StatsPage() {
   return (
     <Page>
       <PageNavbar large title="Estatísticas" subtitle={String(year)} />
-      <Block className="px-4 flex gap-4 items-center">
-        <ProgressRing percent={goalPct} size={100} stroke={8} />
+      <div className="px-4 flex gap-3 items-center pb-3">
+        <ProgressRing percent={goalPct} size={92} stroke={7} showLabel />
         <div>
-          <p className="text-sm opacity-60">Meta anual</p>
-          <p className="text-3xl font-bold tabular-nums">
+          <p className="text-sm opacity-55">Meta anual</p>
+          <p className="text-[2rem] leading-none font-bold tabular-nums">
             {stats.lidosAno}/{goal}
           </p>
-          <p className="text-sm opacity-60">livros concluídos</p>
+          <p className="text-sm opacity-55">livros concluídos</p>
         </div>
-      </Block>
-      <Block className="px-4 grid grid-cols-2 gap-3">
-        <Card className="p-4 rounded-2xl border border-black/5 dark:border-white/10">
-          <p className="text-[11px] uppercase tracking-wide opacity-50">Páginas</p>
-          <p className="text-2xl font-bold text-indigo-600 dark:text-indigo-400 tabular-nums">
+      </div>
+      <div className="px-4 grid grid-cols-2 gap-2.5">
+        <Card className="p-3 rounded-2xl border border-black/5 dark:border-white/10">
+          <p className="text-[10px] uppercase tracking-wide opacity-50">Páginas</p>
+          <p className="text-[1.75rem] leading-tight font-bold text-indigo-600 dark:text-indigo-400 tabular-nums">
             {stats.paginasAno.toLocaleString('pt-BR')}
           </p>
         </Card>
-        <Card className="p-4 rounded-2xl border border-black/5 dark:border-white/10">
-          <p className="text-[11px] uppercase tracking-wide opacity-50">Sequência</p>
-          <p className="text-2xl font-bold tabular-nums">{stats.sequencia} dias</p>
+        <Card className="p-3 rounded-2xl border border-black/5 dark:border-white/10">
+          <p className="text-[10px] uppercase tracking-wide opacity-50">Sequência</p>
+          <p className="text-[1.75rem] leading-tight font-bold tabular-nums">
+            {stats.sequencia} dias
+          </p>
         </Card>
-        <Card className="p-4 rounded-2xl border border-black/5 dark:border-white/10">
-          <p className="text-[11px] uppercase tracking-wide opacity-50">Nota média</p>
-          <p className="text-2xl font-bold text-amber-500 tabular-nums">
+        <Card className="p-3 rounded-2xl border border-black/5 dark:border-white/10">
+          <p className="text-[10px] uppercase tracking-wide opacity-50">Nota média</p>
+          <p className="text-[1.75rem] leading-tight font-bold text-amber-500 tabular-nums">
             {stats.notaMedia !== null ? stats.notaMedia.toFixed(1) : '—'}
           </p>
         </Card>
-        <Card className="p-4 rounded-2xl border border-black/5 dark:border-white/10">
-          <p className="text-[11px] uppercase tracking-wide opacity-50">Autores</p>
-          <p className="text-2xl font-bold tabular-nums">{authors.length || '—'}</p>
+        <Card className="p-3 rounded-2xl border border-black/5 dark:border-white/10">
+          <p className="text-[10px] uppercase tracking-wide opacity-50">Autores</p>
+          <p className="text-[1.75rem] leading-tight font-bold tabular-nums">
+            {authors.length || '—'}
+          </p>
         </Card>
-      </Block>
+      </div>
       <SectionHeader>Livros por mês</SectionHeader>
-      <div className="px-4 flex items-end gap-1.5 h-28 mb-2">
+      <div className="px-4 flex items-end gap-1.5 h-32 mb-3">
         {monthly.map((count, i) => (
-          <div key={MONTHS[i]} className="flex-1 flex flex-col items-center gap-1">
+          <div key={MONTHS[i]} className="flex-1 flex flex-col items-center gap-1 min-w-0">
             <div
-              className="w-full max-w-[18px] rounded-t bg-indigo-500/75"
-              style={{ height: `${Math.max(6, (count / maxMonth) * 100)}%` }}
+              className="w-full max-w-[18px] rounded-t bg-indigo-500/80"
+              style={{ height: `${Math.max(8, (count / maxMonth) * 100)}%` }}
             />
             <span className="text-[9px] opacity-45">{MONTHS[i]}</span>
           </div>
@@ -93,29 +97,21 @@ export function StatsPage() {
       {authors.length > 0 ? (
         <>
           <SectionHeader>Autores mais lidos</SectionHeader>
-          <ListInsetAuthors authors={authors} />
+          <ul className="mx-4 mb-4 rounded-2xl border border-black/5 dark:border-white/10 bg-ios-light-surface-1 dark:bg-ios-dark-surface-1 divide-y divide-black/5 dark:divide-white/10 overflow-hidden">
+            {authors.map((a) => (
+              <li
+                key={a.name}
+                className="flex justify-between px-4 py-3 text-sm"
+              >
+                <span className="font-medium truncate pr-3">{a.name}</span>
+                <span className="opacity-50 tabular-nums">{a.count}</span>
+              </li>
+            ))}
+          </ul>
         </>
-      ) : null}
+      ) : (
+        <div className="h-4" />
+      )}
     </Page>
-  )
-}
-
-function ListInsetAuthors({
-  authors,
-}: {
-  authors: { name: string; count: number }[]
-}) {
-  return (
-    <ul className="mx-4 rounded-2xl border border-black/5 dark:border-white/10 bg-ios-light-surface-1 dark:bg-ios-dark-surface-1 divide-y divide-black/5 dark:divide-white/10 overflow-hidden">
-      {authors.map((a) => (
-        <li
-          key={a.name}
-          className="flex justify-between px-4 py-3 text-sm"
-        >
-          <span className="font-medium truncate pr-3">{a.name}</span>
-          <span className="opacity-50 tabular-nums">{a.count}</span>
-        </li>
-      ))}
-    </ul>
   )
 }

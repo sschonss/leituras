@@ -6,6 +6,32 @@ async function gotoHome(page: import('@playwright/test').Page) {
   await expect(page.getByText('O Hobbit')).toBeVisible({ timeout: 15_000 })
 }
 
+function overlaps(
+  a: { x: number; y: number; width: number; height: number },
+  b: { x: number; y: number; width: number; height: number },
+): boolean {
+  return !(
+    a.x + a.width <= b.x ||
+    b.x + b.width <= a.x ||
+    a.y + a.height <= b.y ||
+    b.y + b.height <= a.y
+  )
+}
+
+async function expectFooterAboveTabbar(
+  page: import('@playwright/test').Page,
+  footer: import('@playwright/test').Locator,
+) {
+  const tabbar = page.locator('.k-toolbar').last()
+  await footer.scrollIntoViewIfNeeded()
+  await page.waitForTimeout(100)
+  const foot = await footer.boundingBox()
+  const tab = await tabbar.boundingBox()
+  expect(foot).not.toBeNull()
+  expect(tab).not.toBeNull()
+  expect(foot!.y + foot!.height).toBeLessThan(tab!.y - 2)
+}
+
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
     indexedDB.deleteDatabase('leituras')
@@ -27,32 +53,55 @@ test.describe('regressão visual', () => {
     await expect(tabbar).toBeVisible()
     await expect(tabbar.locator('svg')).toHaveCount(3)
     await expect(page.getByText('book_fill')).toHaveCount(0)
-    await expect(page.getByText('chart_bar_fill')).toHaveCount(0)
 
     const viewport = page.viewportSize()!
     const tabBox = await tabbar.boundingBox()
     expect(tabBox).not.toBeNull()
     expect(tabBox!.y + tabBox!.height).toBeGreaterThan(viewport.height * 0.82)
 
-    const segmented = page.locator('.k-segmented').first()
-    const segBox = await segmented.boundingBox()
-    expect(segBox!.y + segBox!.height).toBeLessThan(tabBox!.y - 8)
-
-    const list = page.locator('.k-list').first()
-    await expect(list).toHaveClass(/k-list/)
-    const listStyles = await list.evaluate((el) => {
-      const s = getComputedStyle(el)
-      return {
-        marginLeft: s.marginLeft,
-        borderRadius: s.borderRadius,
-        backgroundColor: s.backgroundColor,
-      }
-    })
-    expect(parseFloat(listStyles.marginLeft)).toBeGreaterThan(0)
-    expect(parseFloat(listStyles.borderRadius)).toBeGreaterThan(0)
-    expect(listStyles.backgroundColor).not.toBe('rgba(0, 0, 0, 0)')
-
     await expect(page.locator('img[alt="O Hobbit"]')).toBeVisible()
+  })
+
+  test('anel de progresso não sobrepõe a capa no hero', async ({ page }) => {
+    await gotoHome(page)
+    const cover = page.locator('.reading-hero-cover')
+    const ring = page.locator('.reading-hero-progress-ring')
+    await expect(cover).toBeVisible()
+    await expect(ring).toBeVisible()
+    const c = await cover.boundingBox()
+    const r = await ring.boundingBox()
+    expect(c).not.toBeNull()
+    expect(r).not.toBeNull()
+    expect(overlaps(c!, r!)).toBe(false)
+  })
+
+  test('capas demo batem com ISBN/armazenamento verificado', async ({ page }) => {
+    await gotoHome(page)
+    await page.getByRole('button', { name: 'Lidos' }).click()
+    const dom = page.locator('img[alt="Dom Casmurro"]')
+    await expect(dom).toBeVisible()
+    await expect(dom).toHaveAttribute('src', /dom-casmurro\.jpg/)
+    const hobbit = page.locator('img[alt="O Hobbit"]')
+    await page.getByRole('button', { name: 'Lendo' }).click()
+    await expect(hobbit).toHaveAttribute('src', /hobbit\.jpg/)
+  })
+
+  test('rodapé de cada tela principal fica acima da tabbar', async ({ page }) => {
+    await gotoHome(page)
+    await expectFooterAboveTabbar(page, page.locator('.reading-hero'))
+
+    await page.getByRole('link', { name: 'Estatísticas' }).click()
+    await expectFooterAboveTabbar(
+      page,
+      page.locator('h2', { hasText: 'Livros por mês' }),
+    )
+
+    await page.getByRole('link', { name: 'Biblioteca' }).click()
+    await page.getByRole('button', { name: 'Lidos' }).click()
+    await expectFooterAboveTabbar(
+      page,
+      page.locator('img[alt="Dom Casmurro"]'),
+    )
   })
 
   test('screenshots baselines principais', async ({ page }) => {

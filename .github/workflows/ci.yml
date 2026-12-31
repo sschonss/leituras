@@ -49,6 +49,8 @@ jobs:
       - run: npm run build
         env:
           VITE_BASE_PATH: /leituras/
+          GITHUB_SHA: ${{ github.sha }}
+          VITE_APP_BUILD_TIME: ${{ github.event.head_commit.timestamp }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

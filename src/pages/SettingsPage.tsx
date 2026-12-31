@@ -3,6 +3,7 @@ import {
   Page,
   List,
   ListInput,
+  ListItem,
   Button,
   Block,
   Toast,
@@ -25,9 +26,16 @@ import { SectionHeader } from '../components/SectionHeader'
 import { booksToCsv, mergeImportedBooks, parseBooksCsv } from '../lib/csvBooks'
 import { getAllBooks } from '../db'
 import { hasOnlyDemoBooks } from '../lib/demo'
+import {
+  APP_BUILD_LABEL,
+  APP_BUILD_TIME_ISO,
+  APP_VERSION,
+} from '../lib/buildInfo'
+import { usePwaUpdate } from '../pwa/PwaUpdateProvider'
 
 export function SettingsPage() {
   const { refresh } = useBooksContext()
+  const { checkForUpdates, applyUpdate, swEnabled } = usePwaUpdate()
   const [url, setUrl] = useState(() => loadSyncSettings().url)
   const [token, setToken] = useState(() => loadSyncSettings().token)
   const [googleKey, setGoogleKey] = useState(
@@ -111,9 +119,40 @@ export function SettingsPage() {
     setToast('Demonstração removida')
   }
 
+  const checkUpdates = async () => {
+    if (!swEnabled) {
+      setToast('Atualizações indisponíveis neste modo')
+      return
+    }
+    const result = await checkForUpdates()
+    if (result === 'unsupported') {
+      setToast('Service worker não disponível')
+      return
+    }
+    if (result === 'ready') {
+      await applyUpdate()
+      return
+    }
+    setToast('Você já está na versão mais recente')
+  }
+
   return (
     <Page>
       <PageNavbar large title="Ajustes" subtitle="Sync e dados" />
+      <SectionHeader>Aplicativo</SectionHeader>
+      <List strongIos inset outlineIos>
+        <ListItem
+          title="Verificar atualizações"
+          link
+          onClick={() => void checkUpdates()}
+        />
+        <ListItem title="Versão" after={APP_VERSION} />
+        <ListItem
+          title="Build"
+          after={APP_BUILD_LABEL}
+          subtitle={APP_BUILD_TIME_ISO ? undefined : '—'}
+        />
+      </List>
       <Block className="px-4 text-sm opacity-70">
         O app funciona offline sem configurar a planilha. Chaves ficam neste dispositivo.
       </Block>

@@ -9,6 +9,9 @@ import { SettingsPage } from './pages/SettingsPage'
 import { ImportPage } from './pages/ImportPage'
 import { useEffect, useState } from 'react'
 import { AppIcon } from './components/AppIcon'
+import { PwaUpdateProvider } from './pwa/PwaUpdateProvider'
+import { PwaUpdateBanner } from './components/PwaUpdateBanner'
+import { E2E_BUILD_MARKER } from './lib/buildInfo'
 
 function useSystemDark() {
   const [dark, setDark] = useState(() =>
@@ -47,6 +50,11 @@ function Shell() {
 
   return (
     <KonstaApp theme="ios" safeAreas dark={dark}>
+      <span
+        data-e2e-build={E2E_BUILD_MARKER}
+        className="sr-only"
+        aria-hidden
+      />
       <Routes>
         <Route path="/" element={<HomePage />} />
         <Route path="/livro/:id" element={<BookDetailPage />} />
@@ -78,16 +86,19 @@ function Shell() {
           />
         </Tabbar>
       ) : null}
+      <PwaUpdateBanner />
     </KonstaApp>
   )
 }
 
 export default function App() {
   return (
-    <BooksProvider>
-      <HashRouter>
-        <Shell />
-      </HashRouter>
-    </BooksProvider>
+    <PwaUpdateProvider>
+      <BooksProvider>
+        <HashRouter>
+          <Shell />
+        </HashRouter>
+      </BooksProvider>
+    </PwaUpdateProvider>
   )
 }

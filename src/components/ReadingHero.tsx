@@ -16,21 +16,14 @@ export function ReadingHero({ book, onOpen, onAddPages }: ReadingHeroProps) {
     <button
       type="button"
       onClick={onOpen}
-      className="mx-4 mb-4 w-[calc(100%-2rem)] text-left rounded-3xl border border-black/5 dark:border-white/10 bg-ios-light-surface-1 dark:bg-ios-dark-surface-1 shadow-md overflow-hidden active:scale-[0.99] transition-transform duration-150"
+      className="reading-hero mx-4 mb-4 w-[calc(100%-2rem)] text-left rounded-3xl border border-black/5 dark:border-white/10 bg-ios-light-surface-1 dark:bg-ios-dark-surface-1 shadow-md overflow-hidden active:scale-[0.99] transition-transform duration-150"
     >
       <div className="p-4 flex gap-4 items-stretch">
-        <div className="relative shrink-0">
-          <BookCover
-            src={book.capa}
-            titulo={book.titulo}
-            className="w-[5.5rem] h-[8.25rem] cover-shadow"
-          />
-          <ProgressRing
-            percent={pct}
-            size={52}
-            className="absolute -bottom-2 -right-2 bg-ios-light-surface-1 dark:bg-ios-dark-surface-1 rounded-full"
-          />
-        </div>
+        <BookCover
+          src={book.capa}
+          titulo={book.titulo}
+          className="reading-hero-cover w-[5.5rem] h-[8.25rem] cover-shadow shrink-0"
+        />
         <div className="flex-1 min-w-0 flex flex-col justify-between py-0.5">
           <div>
             <p className="text-[11px] font-semibold uppercase tracking-wide text-indigo-500">
@@ -41,12 +34,20 @@ export function ReadingHero({ book, onOpen, onAddPages }: ReadingHeroProps) {
             </h3>
             <p className="text-sm opacity-60 mt-1 line-clamp-1">{book.autores}</p>
           </div>
-          <div>
-            <p className="text-2xl font-bold tabular-nums">{pct}%</p>
-            <p className="text-sm opacity-60">
-              Página {book.pagina_atual}
-              {book.paginas ? ` de ${book.paginas}` : ''}
-            </p>
+          <div className="flex items-center gap-3">
+            <ProgressRing
+              percent={pct}
+              size={52}
+              stroke={4}
+              showLabel
+              className="reading-hero-progress-ring shrink-0 text-indigo-600 dark:text-indigo-400"
+            />
+            <div className="min-w-0">
+              <p className="text-sm opacity-60 leading-tight">
+                Página {book.pagina_atual}
+                {book.paginas ? ` de ${book.paginas}` : ''}
+              </p>
+            </div>
           </div>
         </div>
       </div>

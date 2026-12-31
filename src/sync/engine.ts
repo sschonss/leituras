@@ -140,6 +140,8 @@ export function seedDemoIfEmpty(): Promise<void> {
         inicio: `${new Date().getFullYear()}-06-01`,
         categorias: 'Ficção',
         capa: cover('dom-casmurro.jpg'),
+        editora: 'Ática',
+        publicado_em: '1899',
       }),
       createBook({
         id: 'demo-hobbit',
@@ -151,6 +153,8 @@ export function seedDemoIfEmpty(): Promise<void> {
         inicio: todayIso(),
         ordem: 1,
         capa: cover('hobbit.jpg'),
+        editora: 'HarperCollins',
+        publicado_em: '1937',
       }),
       createBook({
         id: 'demo-1984',
@@ -160,6 +164,8 @@ export function seedDemoIfEmpty(): Promise<void> {
         paginas: 328,
         ordem: 2,
         capa: cover('1984.jpg'),
+        editora: 'Signet Classic',
+        publicado_em: '1949',
       }),
       createBook({
         id: 'demo-cem-anos',
@@ -168,6 +174,8 @@ export function seedDemoIfEmpty(): Promise<void> {
         status: 'quero_ler',
         paginas: 417,
         capa: cover('cem-anos.jpg'),
+        editora: 'Harper Perennial',
+        publicado_em: '1967',
       }),
     ]
     await db.livros.bulkPut(demo)
