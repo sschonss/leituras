@@ -23,8 +23,10 @@ async function expectFooterAboveTabbar(
   footer: import('@playwright/test').Locator,
 ) {
   const tabbar = page.locator('.k-toolbar').last()
-  await footer.scrollIntoViewIfNeeded()
-  await page.waitForTimeout(100)
+  await footer.evaluate((el) =>
+    el.scrollIntoView({ block: 'center', behavior: 'instant' }),
+  )
+  await page.waitForTimeout(150)
   const foot = await footer.boundingBox()
   const tab = await tabbar.boundingBox()
   expect(foot).not.toBeNull()

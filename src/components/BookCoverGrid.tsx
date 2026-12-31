@@ -19,7 +19,7 @@ export function BookCoverGrid({
 }: BookCoverGridProps) {
   const cols = columns === 2 ? 'grid-cols-2' : 'grid-cols-3'
   return (
-    <div className={`grid ${cols} gap-3 px-4 pb-4`}>
+    <div className={`grid ${cols} gap-3 px-4 pb-28`}>
       {books.map((book) => (
         <GridCover
           key={book.id}
