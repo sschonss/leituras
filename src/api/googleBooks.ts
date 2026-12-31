@@ -1,5 +1,3 @@
-import fixture from '../test/fixtures/google-volume.json'
-
 export interface VolumeResult {
   id: string
   titulo: string
@@ -65,6 +63,7 @@ export async function searchGoogleBooks(
   fetchImpl: typeof fetch = fetch,
 ): Promise<VolumeResult[]> {
   if (import.meta.env.VITE_E2E === 'true') {
+    const { default: fixture } = await import('../test/fixtures/google-volume.json')
     return ((fixture as { items?: GoogleVolume[] }).items ?? []).map(mapGoogleVolume)
   }
   const q = encodeURIComponent(query.trim())

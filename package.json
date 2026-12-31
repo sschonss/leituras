@@ -10,6 +10,7 @@
     "typecheck": "tsc -b",
     "test": "vitest run",
     "test:e2e": "playwright test",
+    "screenshots": "playwright test e2e/screenshots.spec.ts --project=chromium",
     "generate-icons": "node scripts/generate-icons.mjs",
     "preview": "vite preview"
   },
