@@ -67,7 +67,8 @@ test('deep link de importação', async ({ page }) => {
 
 test('move entre listas e avalia', async ({ page }) => {
   await openBook(page, 'demo-hobbit')
-  await page.getByRole('link', { name: 'Mover para outra lista' }).click()
+  await page.getByRole('link', { name: 'Mais ações' }).click()
+  await page.getByRole('button', { name: 'Mover para outra lista' }).click()
   await page.evaluate(() => {
     const btn = [...document.querySelectorAll('button.k-actions-button')].find(
       (b) => b.textContent?.trim() === 'Lidos',

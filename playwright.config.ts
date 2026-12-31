@@ -43,7 +43,7 @@ export default defineConfig({
   ],
   expect: {
     toHaveScreenshot: {
-      maxDiffPixelRatio: process.env.CI ? 0.14 : 0.03,
+      maxDiffPixelRatio: 0.03,
     },
   },
   snapshotPathTemplate: '{testDir}/{testFileDir}/{testFileName}-snapshots/{arg}{ext}',

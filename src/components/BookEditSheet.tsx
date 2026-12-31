@@ -45,6 +45,17 @@ export function BookEditSheet({
             onInput={(e) => setDraft({ ...draft, autores: e.target.value })}
           />
           <ListInput
+            label="Páginas"
+            type="number"
+            value={draft.paginas ? String(draft.paginas) : ''}
+            onInput={(e) =>
+              setDraft({
+                ...draft,
+                paginas: Number(e.target.value) || 0,
+              })
+            }
+          />
+          <ListInput
             label="URL da capa"
             type="url"
             value={draft.capa}

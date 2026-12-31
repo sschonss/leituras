@@ -108,7 +108,6 @@ export function HomePage() {
         right={<SyncStatusNavbar />}
       />
       <PullToRefresh onRefresh={syncNow}>
-        <DataSafetyBanner onExport={() => downloadBooksCsv(books)} />
         <div className="px-4 pb-2">
           <List inset strongIos>
             <ListInput
@@ -119,6 +118,7 @@ export function HomePage() {
             />
           </List>
         </div>
+        <DataSafetyBanner books={books} onExport={() => downloadBooksCsv(books)} />
         <div className="segment-wrap">
           <Segmented strong rounded>
             {SEGMENTS.map((s) => (

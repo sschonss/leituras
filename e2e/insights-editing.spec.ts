@@ -25,10 +25,9 @@ test.beforeEach(async ({ page }) => {
 
 test('banner exporta csv na biblioteca', async ({ page }) => {
   await gotoHome(page)
-  const banner = page.getByText('Seus dados estão só neste aparelho')
-  await expect(banner).toBeVisible()
+  await expect(page.getByText('Dados só neste aparelho')).toBeVisible()
   const downloadPromise = page.waitForEvent('download')
-  await page.getByRole('button', { name: 'Exportar CSV' }).first().click()
+  await page.getByRole('button', { name: 'Exportar' }).first().click()
   const download = await downloadPromise
   expect(download.suggestedFilename()).toMatch(/leituras-.*\.csv/)
 })
@@ -48,7 +47,7 @@ test('insights por livro e sheet editar', async ({ page }) => {
 test('estatísticas mostram heatmap e resumo', async ({ page }) => {
   await gotoHome(page)
   await page.getByRole('link', { name: 'Estatísticas' }).click()
-  await expect(page.getByText('Páginas por dia')).toBeVisible()
+  await expect(page.getByText('Meta anual')).toBeVisible()
   await expect(page.getByText('Calendário de leitura')).toBeVisible()
   await expect(page.locator('.reading-heatmap')).toBeVisible()
 })
@@ -56,7 +55,8 @@ test('estatísticas mostram heatmap e resumo', async ({ page }) => {
 test('swipe revela ações na lista lendo', async ({ page }) => {
   await gotoHome(page)
   await page.goto('./#/livro/demo-1984')
-  await page.getByRole('link', { name: 'Mover para outra lista' }).click()
+  await page.getByRole('link', { name: 'Mais ações' }).click()
+  await page.getByRole('button', { name: 'Mover para outra lista' }).click()
   await page.getByRole('button', { name: 'Lendo', exact: true }).click()
   await expect(page.getByText('Lendo', { exact: true }).first()).toBeVisible()
   await page.goto('./')

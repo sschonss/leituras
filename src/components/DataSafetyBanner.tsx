@@ -1,28 +1,60 @@
-import { Block, Button } from 'konsta/react'
+import { HardDrive } from 'lucide-react'
 import { hasSyncConfigured, loadSyncSettings } from '../lib/settings'
+import {
+  dismissDataSafetyBanner,
+  shouldShowDataSafetyBanner,
+} from '../lib/dataSafetyDismiss'
+import type { Book } from '../types/book'
+import { useState } from 'react'
 
 interface DataSafetyBannerProps {
+  books: Book[]
   onExport: () => void
   className?: string
 }
 
 export function DataSafetyBanner({
+  books,
   onExport,
   className = '',
 }: DataSafetyBannerProps) {
+  const [hidden, setHidden] = useState(false)
+
   if (hasSyncConfigured(loadSyncSettings())) return null
+  if (hidden || !shouldShowDataSafetyBanner(books)) return null
+
   return (
-    <Block
-      strong
-      className={`mx-4 mb-3 !p-3 rounded-2xl border border-amber-500/25 bg-amber-500/8 dark:bg-amber-400/10 ${className}`}
+    <div
+      className={`mx-4 mb-2 flex items-center gap-2 rounded-xl border border-black/8 dark:border-white/10 bg-ios-light-surface-1 dark:bg-ios-dark-surface-1 px-2.5 py-2 ${className}`}
+      role="status"
     >
-      <p className="text-sm leading-snug opacity-90">
-        Seus dados estão só neste aparelho. Configure a sincronização em
-        Ajustes ou exporte um backup.
+      <HardDrive
+        size={18}
+        strokeWidth={2}
+        className="shrink-0 opacity-45"
+        aria-hidden
+      />
+      <p className="flex-1 min-w-0 text-[12px] leading-snug opacity-80">
+        Dados só neste aparelho — exporte um backup.
       </p>
-      <Button small rounded className="mt-2" onClick={onExport}>
-        Exportar CSV
-      </Button>
-    </Block>
+      <button
+        type="button"
+        className="shrink-0 text-[13px] font-semibold text-indigo-600 dark:text-indigo-400 px-1"
+        onClick={onExport}
+      >
+        Exportar
+      </button>
+      <button
+        type="button"
+        className="shrink-0 text-[12px] opacity-45 px-1"
+        aria-label="Dispensar"
+        onClick={() => {
+          dismissDataSafetyBanner(books)
+          setHidden(true)
+        }}
+      >
+        ✕
+      </button>
+    </div>
   )
 }

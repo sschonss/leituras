@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import {
   Page,
@@ -9,6 +9,9 @@ import {
   Link,
   Dialog,
   DialogButton,
+  Actions,
+  ActionsGroup,
+  ActionsButton,
 } from 'konsta/react'
 import { AppIcon } from '../components/AppIcon'
 import { PageNavbar } from '../components/PageNavbar'
@@ -38,6 +41,7 @@ import {
 import { useBooksContext } from '../context/BooksContext'
 import { STATUS_LABELS } from '../types/book'
 import { computeBookInsights } from '../lib/bookInsights'
+import { formatReadingDateLabel } from '../lib/formatReadingDate'
 
 export function BookDetailPage() {
   const { id } = useParams<{ id: string }>()
@@ -54,6 +58,9 @@ export function BookDetailPage() {
   const [pageDraft, setPageDraft] = useState('')
   const [logEdit, setLogEdit] = useState<ProgressEntry | null>(null)
   const [collapsed, setCollapsed] = useState(false)
+  const [moreOpen, setMoreOpen] = useState(false)
+  const inicioRef = useRef<HTMLInputElement>(null)
+  const fimRef = useRef<HTMLInputElement>(null)
   useEffect(() => {
     if (!id) return
     void db.livros.get(id).then((b) => {
@@ -176,12 +183,11 @@ export function BookDetailPage() {
         </div>
         <div className="relative z-10">
           <PageNavbar
-            large={!collapsed}
-            title={book.titulo}
-            subtitle={book.autores}
+            large={false}
+            title={collapsed ? book.titulo : ''}
             back
             right={
-              <div className="flex items-center gap-1">
+              <div className="navbar-detail-actions flex items-center gap-2.5 pr-0.5">
                 <Link
                   iconOnly
                   aria-label="Editar livro"
@@ -191,10 +197,10 @@ export function BookDetailPage() {
                 </Link>
                 <Link
                   iconOnly
-                  aria-label="Mover para outra lista"
-                  onClick={() => setStatusOpen(true)}
+                  aria-label="Mais ações"
+                  onClick={() => setMoreOpen(true)}
                 >
-                  <AppIcon name="arrow_2_squarepath" size={22} />
+                  <AppIcon name="ellipsis" size={22} />
                 </Link>
               </div>
             }
@@ -220,27 +226,15 @@ export function BookDetailPage() {
             </div>
           </div>
           <div className="px-4 flex flex-wrap gap-2 pb-1 items-center">
-            <label className="text-xs font-medium px-2 py-1 rounded-full bg-black/5 dark:bg-white/10 flex items-center gap-1">
-              <span className="opacity-60">Págs</span>
-              <input
-                type="number"
-                className="w-14 bg-transparent text-right tabular-nums outline-none"
-                value={book.paginas || ''}
-                onChange={(e) =>
-                  setBook({
-                    ...book,
-                    paginas: Number(e.target.value) || 0,
-                  })
-                }
-                onBlur={() =>
-                  void save({
-                    ...book,
-                    paginas: book.paginas || 0,
-                    atualizado_em: nowIso(),
-                  })
-                }
-              />
-            </label>
+            <button
+              type="button"
+              className="text-xs font-medium px-3 py-1 rounded-full bg-black/5 dark:bg-white/10"
+              onClick={() => setEditOpen(true)}
+            >
+              {book.paginas > 0
+                ? `${book.paginas} páginas`
+                : 'Definir páginas'}
+            </button>
             {book.editora ? (
               <span className="text-xs font-medium px-3 py-1 rounded-full bg-black/5 dark:bg-white/10">
                 {book.editora}
@@ -348,50 +342,42 @@ export function BookDetailPage() {
       <SectionHeader>Datas</SectionHeader>
       <List strongIos inset outlineIos className="mb-2">
         <ListItem
-          title="Início"
-          after={
-            <div className="flex items-center gap-2">
-              <input
-                type="date"
-                className="bg-transparent text-right text-sm max-w-[9rem]"
-                value={book.inicio?.slice(0, 10) ?? ''}
-                onChange={(e) => void setDateField('inicio', e.target.value)}
-              />
-              {book.inicio ? (
-                <button
-                  type="button"
-                  className="text-xs text-red-500"
-                  onClick={() => void clearDateField('inicio')}
-                >
-                  Limpar
-                </button>
-              ) : null}
-            </div>
-          }
+          link
+          title={`Comecei em ${book.inicio ? formatReadingDateLabel(book.inicio) : '—'}`}
+          onClick={() => {
+            const el = inicioRef.current
+            if (!el) return
+            if (typeof el.showPicker === 'function') el.showPicker()
+            else el.click()
+          }}
         />
         <ListItem
-          title="Conclusão"
-          after={
-            <div className="flex items-center gap-2">
-              <input
-                type="date"
-                className="bg-transparent text-right text-sm max-w-[9rem]"
-                value={book.fim?.slice(0, 10) ?? ''}
-                onChange={(e) => void setDateField('fim', e.target.value)}
-              />
-              {book.fim ? (
-                <button
-                  type="button"
-                  className="text-xs text-red-500"
-                  onClick={() => void clearDateField('fim')}
-                >
-                  Limpar
-                </button>
-              ) : null}
-            </div>
-          }
+          link
+          title={`Terminei em ${book.fim ? formatReadingDateLabel(book.fim) : '—'}`}
+          onClick={() => {
+            const el = fimRef.current
+            if (!el) return
+            if (typeof el.showPicker === 'function') el.showPicker()
+            else el.click()
+          }}
         />
       </List>
+      <input
+        ref={inicioRef}
+        type="date"
+        className="sr-only"
+        tabIndex={-1}
+        value={book.inicio?.slice(0, 10) ?? ''}
+        onChange={(e) => void setDateField('inicio', e.target.value)}
+      />
+      <input
+        ref={fimRef}
+        type="date"
+        className="sr-only"
+        tabIndex={-1}
+        value={book.fim?.slice(0, 10) ?? ''}
+        onChange={(e) => void setDateField('fim', e.target.value)}
+      />
       <SectionHeader>Histórico de páginas</SectionHeader>
       <ProgressHistoryChart entries={history} />
       <ProgressLogList
@@ -438,7 +424,7 @@ export function BookDetailPage() {
       <List strongIos inset outlineIos>
         {book.isbn ? <ListItem title="ISBN" after={book.isbn} /> : null}
       </List>
-      <Block className="px-4 flex flex-col gap-2 pb-6">
+      <Block className="px-4 flex flex-col gap-2 pb-28">
         <button
           type="button"
           className="w-full py-3.5 rounded-xl bg-red-500 text-white font-semibold active:opacity-90"
@@ -453,6 +439,45 @@ export function BookDetailPage() {
           onClose={() => setStatusOpen(false)}
           onPick={changeStatus}
         />
+      ) : null}
+      {moreOpen ? (
+        <Actions opened onBackdropClick={() => setMoreOpen(false)}>
+          <ActionsGroup>
+            <ActionsButton
+              onClick={() => {
+                setMoreOpen(false)
+                setStatusOpen(true)
+              }}
+            >
+              Mover para outra lista
+            </ActionsButton>
+            {book.inicio ? (
+              <ActionsButton
+                onClick={() => {
+                  setMoreOpen(false)
+                  void clearDateField('inicio')
+                }}
+              >
+                Limpar data de início
+              </ActionsButton>
+            ) : null}
+            {book.fim ? (
+              <ActionsButton
+                onClick={() => {
+                  setMoreOpen(false)
+                  void clearDateField('fim')
+                }}
+              >
+                Limpar data de conclusão
+              </ActionsButton>
+            ) : null}
+          </ActionsGroup>
+          <ActionsGroup>
+            <ActionsButton onClick={() => setMoreOpen(false)}>
+              Cancelar
+            </ActionsButton>
+          </ActionsGroup>
+        </Actions>
       ) : null}
       <BookEditSheet
         open={editOpen}

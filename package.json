@@ -15,6 +15,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@fontsource/inter": "^5.2.5",
     "@hello-pangea/dnd": "^18.0.1",
     "@tailwindcss/vite": "^4.3.5",
     "@zxing/library": "^0.23.0",
