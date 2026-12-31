@@ -15,6 +15,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@fontsource/inter": "^5.2.5",
     "@hello-pangea/dnd": "^18.0.1",
     "@tailwindcss/vite": "^4.3.5",
     "@zxing/library": "^0.23.0",
@@ -40,6 +41,7 @@
     "@types/uuid": "^10.0.0",
     "@vitejs/plugin-react": "^6.3.1",
     "@vitest/coverage-v8": "^5.1.2",
+    "fake-indexeddb": "^6.0.0",
     "jsdom": "^31.3.0",
     "oxlint": "^1.98.0",
     "sharp": "^0.35.6",

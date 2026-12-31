@@ -9,6 +9,8 @@ import {
   ArrowLeftRight,
   ScanLine,
   Sparkles,
+  SquarePen,
+  Ellipsis,
 } from 'lucide-react'
 import type { SVGProps } from 'react'
 
@@ -22,6 +24,8 @@ const map = {
   arrow_2_squarepath: ArrowLeftRight,
   scan: ScanLine,
   sparkles: Sparkles,
+  square_and_pencil: SquarePen,
+  ellipsis: Ellipsis,
 } as const satisfies Record<string, LucideIcon>
 
 export type AppIconName = keyof typeof map

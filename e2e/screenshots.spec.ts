@@ -41,8 +41,11 @@ test('captura telas principais', async ({ page }) => {
 
     await page.getByRole('button', { name: 'Lendo' }).click()
     await page.getByText('O Hobbit').first().click()
-    await expect(page.getByText(/Página \d+ de/)).toBeVisible()
+    await expect(page.getByRole('group', { name: 'Ajustar página' })).toBeVisible()
     await snap(page, `detalhe-livro-${mode}.png`, mode)
+    await page.getByRole('button', { name: 'Excluir livro' }).scrollIntoViewIfNeeded()
+    await page.waitForTimeout(250)
+    await snap(page, `detalhe-livro-${mode}-rodape.png`, mode)
     await page.getByText('Voltar').click()
 
     await page.getByLabel('Adicionar').click()
@@ -52,7 +55,11 @@ test('captura telas principais', async ({ page }) => {
     await page.getByRole('link', { name: 'Voltar' }).click()
 
     await page.getByRole('link', { name: 'Estatísticas' }).click()
+    await expect(page.getByText('Meta anual')).toBeVisible()
     await snap(page, `estatisticas-${mode}.png`, mode)
+    await page.locator('.reading-heatmap').scrollIntoViewIfNeeded()
+    await page.waitForTimeout(250)
+    await snap(page, `estatisticas-${mode}-rodape.png`, mode)
 
     await page.getByRole('link', { name: 'Ajustes' }).click()
     await snap(page, `ajustes-${mode}.png`, mode)

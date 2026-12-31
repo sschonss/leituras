@@ -16,8 +16,22 @@ export class LeiturasDb extends Dexie {
       outbox: 'id, createdAt',
       meta: 'key',
     })
+    this.version(2)
+      .stores({
+        livros: 'id, status, ordem, atualizado_em',
+        progresso: 'id, livro_id, data',
+        outbox: 'id, createdAt',
+        meta: 'key',
+      })
+      .upgrade(async (tx) => {
+        await tx
+          .table('meta')
+          .put({ key: 'schema_version', value: '2' })
+      })
   }
 }
+
+export const DB_SCHEMA_VERSION = 2
 
 export const db = new LeiturasDb()
 

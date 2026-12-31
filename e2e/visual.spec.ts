@@ -23,8 +23,10 @@ async function expectFooterAboveTabbar(
   footer: import('@playwright/test').Locator,
 ) {
   const tabbar = page.locator('.k-toolbar').last()
-  await footer.scrollIntoViewIfNeeded()
-  await page.waitForTimeout(100)
+  await footer.evaluate((el) =>
+    el.scrollIntoView({ block: 'center', behavior: 'instant' }),
+  )
+  await page.waitForTimeout(150)
   const foot = await footer.boundingBox()
   const tab = await tabbar.boundingBox()
   expect(foot).not.toBeNull()
@@ -88,12 +90,15 @@ test.describe('regressão visual', () => {
 
   test('rodapé de cada tela principal fica acima da tabbar', async ({ page }) => {
     await gotoHome(page)
-    await expectFooterAboveTabbar(page, page.locator('.reading-hero'))
+    await expectFooterAboveTabbar(
+      page,
+      page.getByPlaceholder('Buscar por título ou autor'),
+    )
 
     await page.getByRole('link', { name: 'Estatísticas' }).click()
     await expectFooterAboveTabbar(
       page,
-      page.locator('h2', { hasText: 'Livros por mês' }),
+      page.locator('h2', { hasText: 'Livros por mês' }).first(),
     )
 
     await page.getByRole('link', { name: 'Biblioteca' }).click()
@@ -109,32 +114,27 @@ test.describe('regressão visual', () => {
     await page.emulateMedia({ colorScheme: 'light' })
     await expect(page).toHaveScreenshot('home-lendo-light.png', {
       fullPage: true,
-      maxDiffPixelRatio: 0.03,
     })
 
     await page.getByRole('button', { name: 'Próximas' }).click()
     await expect(page.getByText('1984')).toBeVisible()
     await expect(page).toHaveScreenshot('home-proximas-light.png', {
       fullPage: true,
-      maxDiffPixelRatio: 0.03,
     })
 
     await page.getByRole('button', { name: 'Quero ler' }).click()
     await expect(page).toHaveScreenshot('home-quero-ler-light.png', {
       fullPage: true,
-      maxDiffPixelRatio: 0.03,
     })
 
     await page.getByRole('button', { name: 'Lidos' }).click()
     await expect(page).toHaveScreenshot('home-lidos-light.png', {
       fullPage: true,
-      maxDiffPixelRatio: 0.03,
     })
 
     await page.getByRole('link', { name: 'Estatísticas' }).click()
     await expect(page).toHaveScreenshot('estatisticas-light.png', {
       fullPage: true,
-      maxDiffPixelRatio: 0.03,
     })
   })
 })

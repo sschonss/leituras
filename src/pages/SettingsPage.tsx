@@ -32,9 +32,10 @@ import {
   APP_VERSION,
 } from '../lib/buildInfo'
 import { usePwaUpdate } from '../pwa/PwaUpdateProvider'
+import { DataSafetyBanner } from '../components/DataSafetyBanner'
 
 export function SettingsPage() {
-  const { refresh } = useBooksContext()
+  const { refresh, books } = useBooksContext()
   const { checkForUpdates, applyUpdate, swEnabled } = usePwaUpdate()
   const [url, setUrl] = useState(() => loadSyncSettings().url)
   const [token, setToken] = useState(() => loadSyncSettings().token)
@@ -139,6 +140,7 @@ export function SettingsPage() {
   return (
     <Page>
       <PageNavbar large title="Ajustes" subtitle="Sync e dados" />
+      <DataSafetyBanner books={books} onExport={() => void exportCsv()} />
       <SectionHeader>Aplicativo</SectionHeader>
       <List strongIos inset outlineIos>
         <ListItem
