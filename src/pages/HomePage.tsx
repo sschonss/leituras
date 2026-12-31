@@ -8,6 +8,8 @@ import {
   Fab,
   List,
   ListInput,
+  Dialog,
+  DialogButton,
 } from 'konsta/react'
 import { useBooksContext } from '../context/BooksContext'
 import { BookListItem } from '../components/BookListItem'
@@ -20,7 +22,9 @@ import { PullToRefresh } from '../components/PullToRefresh'
 import { SyncStatusNavbar } from '../components/SyncStatusNavbar'
 import { SwipeBookRow } from '../components/SwipeBookRow'
 import { STATUS_LABELS, type Book, type BookStatus } from '../types/book'
-import { nowIso } from '../lib/bookFactory'
+import { applyStatusDates, nowIso } from '../lib/bookFactory'
+import { DataSafetyBanner } from '../components/DataSafetyBanner'
+import { downloadBooksCsv } from '../lib/downloadCsv'
 import {
   persistBookWithSync,
   persistDeleteWithSync,
@@ -33,8 +37,9 @@ const SEGMENTS: BookStatus[] = ['lendo', 'proximas', 'quero_ler', 'lidos']
 
 export function HomePage() {
   const navigate = useNavigate()
-  const { booksByStatus, refresh, loading, syncNow } = useBooksContext()
+  const { booksByStatus, books, refresh, loading, syncNow } = useBooksContext()
   const [segment, setSegment] = useState<BookStatus>('lendo')
+  const [menuBook, setMenuBook] = useState<Book | null>(null)
   const [filter, setFilter] = useState('')
   const list = booksByStatus(segment)
   const filtered = useMemo(() => {
@@ -73,12 +78,24 @@ export function HomePage() {
     await refresh()
   }
 
-  const moveToWishlist = async (book: Book) => {
+  const moveToProximas = async (book: Book) => {
+    const next = applyStatusDates(book, 'proximas', book.status)
     await persistBookWithSync({
-      ...book,
-      status: 'quero_ler',
+      ...next,
+      ordem: Date.now(),
       atualizado_em: nowIso(),
     })
+    await refresh()
+  }
+
+  const markAsRead = async (book: Book) => {
+    let next = applyStatusDates(book, 'lidos', book.status)
+    next = {
+      ...next,
+      pagina_atual: book.paginas || book.pagina_atual,
+      atualizado_em: nowIso(),
+    }
+    await persistBookWithSync(next)
     await refresh()
   }
 
@@ -91,6 +108,7 @@ export function HomePage() {
         right={<SyncStatusNavbar />}
       />
       <PullToRefresh onRefresh={syncNow}>
+        <DataSafetyBanner onExport={() => downloadBooksCsv(books)} />
         <div className="px-4 pb-2">
           <List inset strongIos>
             <ListInput
@@ -137,10 +155,8 @@ export function HomePage() {
                     key={book.id}
                     book={book}
                     onOpen={() => navigate(`/livro/${book.id}`)}
-                    onArchive={() => void moveToWishlist(book)}
-                    onRemove={() =>
-                      void persistDeleteWithSync(book.id).then(refresh)
-                    }
+                    onMarkRead={() => void markAsRead(book)}
+                    onMoveProximas={() => void moveToProximas(book)}
                   />
                 ))}
               </List>
@@ -158,6 +174,7 @@ export function HomePage() {
             columns={segment === 'lidos' ? 3 : 2}
             showRating={segment === 'lidos'}
             onSelect={(id) => navigate(`/livro/${id}`)}
+            onLongPress={(b) => setMenuBook(b)}
           />
         ) : (
           <List strongIos inset outlineIos>
@@ -171,6 +188,47 @@ export function HomePage() {
           </List>
         )}
       </PullToRefresh>
+      {menuBook ? (
+        <Dialog
+          opened
+          title={menuBook.titulo}
+          content={menuBook.autores}
+          buttons={
+            <>
+              <DialogButton onClick={() => setMenuBook(null)}>Fechar</DialogButton>
+              <DialogButton
+                onClick={() => {
+                  const id = menuBook.id
+                  setMenuBook(null)
+                  navigate(`/livro/${id}`)
+                }}
+              >
+                Abrir
+              </DialogButton>
+              <DialogButton
+                onClick={() => {
+                  const b = menuBook
+                  setMenuBook(null)
+                  void moveToProximas(b)
+                }}
+              >
+                Próximas
+              </DialogButton>
+              <DialogButton
+                strong
+                onClick={() => {
+                  const b = menuBook
+                  setMenuBook(null)
+                  void persistDeleteWithSync(b.id).then(refresh)
+                }}
+              >
+                Excluir
+              </DialogButton>
+            </>
+          }
+          onBackdropClick={() => setMenuBook(null)}
+        />
+      ) : null}
       <Fab
         className="!fixed right-4 z-40"
         style={{

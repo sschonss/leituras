@@ -28,7 +28,7 @@ export default defineConfig({
   {
     name: 'webkit',
     use: { ...devices['iPhone 13'] },
-    testMatch: /app\.spec\.ts/,
+    testMatch: /(app|insights-editing)\.spec\.ts/,
   },
   {
     name: 'pwa-update',

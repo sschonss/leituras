@@ -41,6 +41,11 @@ export async function persistProgressWithSync(
   void runSync()
 }
 
+export async function persistDeleteProgressWithSync(id: string): Promise<void> {
+  await db.progresso.delete(id)
+  void runSync()
+}
+
 export async function persistReorderWithSync(
   books: Book[],
 ): Promise<void> {

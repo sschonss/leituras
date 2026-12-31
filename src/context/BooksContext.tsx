@@ -11,6 +11,7 @@ import { getAllBooks, getAllProgress } from '../db'
 import { getSyncMeta, runSync, seedDemoIfEmpty } from '../sync/engine'
 import type { Book, BookStatus, ProgressEntry } from '../types/book'
 import { hasSyncConfigured, loadSyncSettings } from '../lib/settings'
+import { requestPersistentStorage } from '../lib/persistStorage'
 
 interface SyncMeta {
   syncing: boolean
@@ -54,6 +55,7 @@ export function BooksProvider({ children }: { children: ReactNode }) {
     let active = true
     ;(async () => {
       await seedDemoIfEmpty()
+      void requestPersistentStorage()
       await runSync().catch(() => undefined)
       if (!active) return
       await refresh()

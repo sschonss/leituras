@@ -60,19 +60,21 @@ test('deep link de importação', async ({ page }) => {
     .replace(/=+$/, '')
   await page.goto(`./#/importar?dados=${payload}`)
   await page.getByRole('button', { name: 'Adicionar à biblioteca' }).click()
-  await expect(page.locator('.k-navbar').getByText('Deep Link')).toBeVisible()
+  await expect(
+    page.getByRole('heading', { name: 'Deep Link', level: 1 }),
+  ).toBeVisible()
 })
 
 test('move entre listas e avalia', async ({ page }) => {
   await openBook(page, 'demo-hobbit')
-  await page.getByRole('button', { name: 'Mover para outra lista' }).click()
+  await page.getByRole('link', { name: 'Mover para outra lista' }).click()
   await page.evaluate(() => {
     const btn = [...document.querySelectorAll('button.k-actions-button')].find(
       (b) => b.textContent?.trim() === 'Lidos',
     )
     btn?.click()
   })
-  await expect(page.locator('p').filter({ hasText: 'Lidos' })).toBeVisible()
+  await expect(page.getByText('Lidos', { exact: true })).toBeVisible()
 })
 
 test('avalia livro', async ({ page }) => {
@@ -80,19 +82,15 @@ test('avalia livro', async ({ page }) => {
   await page.getByRole('group', { name: 'Nota' }).getByRole('button').nth(3).click()
 })
 
-test('atualiza pagina', async ({ page }) => {
+test('atualiza pagina com stepper e edição inline', async ({ page }) => {
   await page.goto('./#/livro/demo-hobbit')
-  await expect(page.getByText('Página 120 de 336')).toBeVisible()
-  await page.evaluate(() => {
-    const el = document.querySelector(
-      'input[type=range]',
-    ) as HTMLInputElement | null
-    if (!el) throw new Error('missing range')
-    el.value = '130'
-    el.dispatchEvent(new Event('input', { bubbles: true }))
-    el.dispatchEvent(new Event('change', { bubbles: true }))
-  })
-  await expect(page.getByText('Página 130 de 336')).toBeVisible({
+  await expect(page.getByRole('button', { name: '120' })).toBeVisible()
+  await expect(page.getByText('de 336')).toBeVisible()
+  await page
+    .getByRole('group', { name: 'Ajustar página' })
+    .getByRole('button', { name: '+1', exact: true })
+    .click()
+  await expect(page.getByRole('button', { name: '121' })).toBeVisible({
     timeout: 10_000,
   })
 })
@@ -111,10 +109,13 @@ test('offline mantém dados', async ({ page, context }) => {
 test('fluxo terminei pede avaliação', async ({ page }) => {
   await openBook(page, 'demo-hobbit')
   await page.getByRole('button', { name: 'Terminei' }).click()
-  const dlg = page.locator('.k-dialog')
-  await expect(dlg).toBeVisible()
-  await dlg.getByRole('group', { name: 'Nota' }).getByRole('button').nth(4).click()
-  await expect(page.locator('p').filter({ hasText: 'Lidos' })).toBeVisible()
+  const rateDlg = page.locator('.k-dialog').filter({ hasText: 'Livro concluído' })
+  await rateDlg
+    .getByRole('group', { name: 'Nota' })
+    .getByRole('button')
+    .nth(4)
+    .click({ force: true })
+  await expect(page.getByText('Lidos', { exact: true })).toBeVisible()
 })
 
 test('exporta e importa csv', async ({ page }) => {

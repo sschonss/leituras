@@ -88,12 +88,15 @@ test.describe('regressão visual', () => {
 
   test('rodapé de cada tela principal fica acima da tabbar', async ({ page }) => {
     await gotoHome(page)
-    await expectFooterAboveTabbar(page, page.locator('.reading-hero'))
+    await expectFooterAboveTabbar(
+      page,
+      page.getByPlaceholder('Buscar por título ou autor'),
+    )
 
     await page.getByRole('link', { name: 'Estatísticas' }).click()
     await expectFooterAboveTabbar(
       page,
-      page.locator('h2', { hasText: 'Livros por mês' }),
+      page.locator('h2', { hasText: 'Livros por mês' }).first(),
     )
 
     await page.getByRole('link', { name: 'Biblioteca' }).click()
