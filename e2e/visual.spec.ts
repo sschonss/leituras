@@ -114,32 +114,27 @@ test.describe('regressão visual', () => {
     await page.emulateMedia({ colorScheme: 'light' })
     await expect(page).toHaveScreenshot('home-lendo-light.png', {
       fullPage: true,
-      maxDiffPixelRatio: 0.03,
     })
 
     await page.getByRole('button', { name: 'Próximas' }).click()
     await expect(page.getByText('1984')).toBeVisible()
     await expect(page).toHaveScreenshot('home-proximas-light.png', {
       fullPage: true,
-      maxDiffPixelRatio: 0.03,
     })
 
     await page.getByRole('button', { name: 'Quero ler' }).click()
     await expect(page).toHaveScreenshot('home-quero-ler-light.png', {
       fullPage: true,
-      maxDiffPixelRatio: 0.03,
     })
 
     await page.getByRole('button', { name: 'Lidos' }).click()
     await expect(page).toHaveScreenshot('home-lidos-light.png', {
       fullPage: true,
-      maxDiffPixelRatio: 0.03,
     })
 
     await page.getByRole('link', { name: 'Estatísticas' }).click()
     await expect(page).toHaveScreenshot('estatisticas-light.png', {
       fullPage: true,
-      maxDiffPixelRatio: 0.03,
     })
   })
 })
