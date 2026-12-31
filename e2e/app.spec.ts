@@ -1,0 +1,102 @@
+import { test, expect } from '@playwright/test'
+
+async function gotoHome(page: import('@playwright/test').Page) {
+  await page.goto('./')
+  await expect(page.getByText('Leituras', { exact: true })).toBeVisible()
+  await expect(page.getByText('O Hobbit')).toBeVisible({ timeout: 15_000 })
+}
+
+async function openBook(page: import('@playwright/test').Page, id: string) {
+  await gotoHome(page)
+  await page.goto(`./#/livro/${id}`)
+}
+
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => {
+    indexedDB.deleteDatabase('leituras')
+    localStorage.clear()
+  })
+})
+
+test('adiciona livro pela busca', async ({ page }) => {
+  await gotoHome(page)
+  await page.getByLabel('Adicionar').click()
+  const search = page.getByPlaceholder('Ex.: Senhor dos Anéis')
+  await search.fill('Livro Teste')
+  await search.press('Enter')
+  await page.locator('button', { hasText: 'Livro Teste' }).first().click()
+  await expect(page.getByText('Livro Teste').first()).toBeVisible()
+})
+
+test('importa JSON de IA', async ({ page }) => {
+  await gotoHome(page)
+  await page.getByLabel('Adicionar').click()
+  await page.getByRole('button', { name: 'IA' }).click()
+  const json = JSON.stringify({ titulo: 'Via IA', autores: 'Autor', paginas: 80 })
+  await page.getByPlaceholder('Cole o JSON aqui').fill(json)
+  await page.getByRole('button', { name: 'Importar JSON' }).click()
+  await expect(page.getByText('Via IA')).toBeVisible()
+})
+
+test('deep link de importação', async ({ page }) => {
+  const payload = btoa(unescape(encodeURIComponent(JSON.stringify({ titulo: 'Deep Link' }))))
+    .replace(/\+/g, '-')
+    .replace(/\//g, '_')
+    .replace(/=+$/, '')
+  await page.goto(`./#/importar?dados=${payload}`)
+  await page.getByRole('button', { name: 'Adicionar à biblioteca' }).click()
+  await expect(page.getByText('Deep Link')).toBeVisible()
+})
+
+test('move entre listas e avalia', async ({ page }) => {
+  await openBook(page, 'demo-hobbit')
+  await page.getByRole('button', { name: 'Mover para outra lista' }).click()
+  await page.evaluate(() => {
+    const btn = [...document.querySelectorAll('button.k-actions-button')].find(
+      (b) => b.textContent?.trim() === 'Lidos',
+    )
+    btn?.click()
+  })
+  await expect(page.locator('p').filter({ hasText: 'Lidos' })).toBeVisible()
+})
+
+test('avalia livro', async ({ page }) => {
+  await openBook(page, 'demo-dom-casmurro')
+  await page.getByRole('group', { name: 'Nota' }).getByRole('button').nth(3).click()
+})
+
+test('atualiza pagina', async ({ page }) => {
+  await openBook(page, 'demo-hobbit')
+  await page.getByRole('button', { name: '+1', exact: true }).click()
+  await expect(page.getByText(/Página \d+ de/)).toBeVisible()
+})
+
+test('offline mantém dados', async ({ page, context }) => {
+  await openBook(page, 'demo-dom-casmurro')
+  await expect(page.getByText('Dom Casmurro')).toBeVisible()
+  await context.setOffline(true)
+  await page.evaluate(() => window.location.reload())
+  await expect(page.getByText('Dom Casmurro')).toBeVisible({ timeout: 15_000 })
+  await context.setOffline(false)
+})
+
+test('sincroniza com endpoint mockado', async ({ page }) => {
+  await page.route('https://script.example/**', async (route) => {
+    const body = JSON.parse(route.request().postData() || '{}')
+    if (body.action === 'list') {
+      await route.fulfill({
+        status: 200,
+        body: JSON.stringify({ ok: true, livros: [], progresso: [] }),
+      })
+      return
+    }
+    await route.fulfill({ status: 200, body: JSON.stringify({ ok: true }) })
+  })
+  await gotoHome(page)
+  await page.getByRole('link', { name: 'Ajustes' }).click()
+  await page.getByPlaceholder('https://script.google.com/').fill('https://script.example/exec')
+  await page.locator('input[type=password]').fill('tok')
+  await page.getByRole('button', { name: 'Salvar' }).click()
+  await page.getByRole('button', { name: 'Testar conexão' }).click()
+  await expect(page.getByText('Conexão OK')).toBeVisible()
+})

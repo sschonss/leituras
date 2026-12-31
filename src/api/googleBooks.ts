@@ -1,0 +1,85 @@
+import fixture from '../test/fixtures/google-volume.json'
+
+export interface VolumeResult {
+  id: string
+  titulo: string
+  autores: string
+  capa: string
+  paginas: number
+  editora: string
+  publicado_em: string
+  idioma: string
+  categorias: string
+  descricao: string
+  isbn: string
+}
+
+interface GoogleVolume {
+  id?: string
+  volumeInfo?: {
+    title?: string
+    authors?: string[]
+    imageLinks?: { thumbnail?: string; smallThumbnail?: string }
+    pageCount?: number
+    publisher?: string
+    publishedDate?: string
+    language?: string
+    categories?: string[]
+    description?: string
+    industryIdentifiers?: { type?: string; identifier?: string }[]
+  }
+}
+
+function pickIsbn(ids: GoogleVolume['volumeInfo']): string {
+  const list = ids?.industryIdentifiers ?? []
+  const isbn13 = list.find((i) => i.type === 'ISBN_13')?.identifier
+  const isbn10 = list.find((i) => i.type === 'ISBN_10')?.identifier
+  return isbn13 ?? isbn10 ?? ''
+}
+
+function upgradeCover(url: string): string {
+  if (!url) return ''
+  return url.replace('http://', 'https://').replace('&zoom=1', '').replace('zoom=1', 'zoom=0')
+}
+
+export function mapGoogleVolume(item: GoogleVolume): VolumeResult {
+  const v = item.volumeInfo ?? {}
+  const thumb = v.imageLinks?.thumbnail ?? v.imageLinks?.smallThumbnail ?? ''
+  return {
+    id: item.id ?? pickIsbn(v) ?? v.title ?? '',
+    titulo: v.title ?? '',
+    autores: (v.authors ?? []).join(', '),
+    capa: upgradeCover(thumb),
+    paginas: v.pageCount ?? 0,
+    editora: v.publisher ?? '',
+    publicado_em: v.publishedDate ?? '',
+    idioma: v.language ?? '',
+    categorias: (v.categories ?? []).join(', '),
+    descricao: v.description ?? '',
+    isbn: pickIsbn(v),
+  }
+}
+
+export async function searchGoogleBooks(
+  query: string,
+  fetchImpl: typeof fetch = fetch,
+): Promise<VolumeResult[]> {
+  if (import.meta.env.VITE_E2E === 'true') {
+    return ((fixture as { items?: GoogleVolume[] }).items ?? []).map(mapGoogleVolume)
+  }
+  const q = encodeURIComponent(query.trim())
+  if (!q) return []
+  const url = `https://www.googleapis.com/books/v1/volumes?q=${q}&maxResults=12&langRestrict=pt`
+  const res = await fetchImpl(url)
+  if (!res.ok) return []
+  const data = (await res.json()) as { items?: GoogleVolume[] }
+  return (data.items ?? []).map(mapGoogleVolume).filter((v) => v.titulo)
+}
+
+export async function fetchGoogleByIsbn(
+  isbn: string,
+  fetchImpl: typeof fetch = fetch,
+): Promise<VolumeResult | null> {
+  const hits = await searchGoogleBooks(`isbn:${isbn}`, fetchImpl)
+  return hits[0] ?? null
+}

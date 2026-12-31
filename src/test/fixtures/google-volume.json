@@ -1,0 +1,23 @@
+{
+  "items": [
+    {
+      "id": "fixture1",
+      "volumeInfo": {
+        "title": "Livro Teste",
+        "authors": ["Autor A", "Autor B"],
+        "imageLinks": {
+          "thumbnail": "http://books.google.com/thumb.jpg"
+        },
+        "pageCount": 200,
+        "publisher": "Editora X",
+        "publishedDate": "2020-05-01",
+        "language": "pt",
+        "categories": ["Ficção"],
+        "description": "Descrição curta.",
+        "industryIdentifiers": [
+          { "type": "ISBN_13", "identifier": "9788535914840" }
+        ]
+      }
+    }
+  ]
+}
