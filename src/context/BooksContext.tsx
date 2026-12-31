@@ -8,15 +8,25 @@ import {
   type ReactNode,
 } from 'react'
 import { getAllBooks, getAllProgress } from '../db'
-import { runSync, seedDemoIfEmpty } from '../sync/engine'
+import { getSyncMeta, runSync, seedDemoIfEmpty } from '../sync/engine'
 import type { Book, BookStatus, ProgressEntry } from '../types/book'
+import { hasSyncConfigured, loadSyncSettings } from '../lib/settings'
+
+interface SyncMeta {
+  syncing: boolean
+  lastSyncAt: number | null
+  lastSyncFailed: boolean
+}
 
 interface BooksContextValue {
   books: Book[]
   progress: ProgressEntry[]
   loading: boolean
+  syncMeta: SyncMeta
   refresh: () => Promise<void>
+  syncNow: () => Promise<void>
   booksByStatus: (status: BookStatus) => Book[]
+  progressForBook: (id: string) => ProgressEntry[]
 }
 
 const BooksContext = createContext<BooksContextValue | null>(null)
@@ -25,12 +35,20 @@ export function BooksProvider({ children }: { children: ReactNode }) {
   const [books, setBooks] = useState<Book[]>([])
   const [progress, setProgress] = useState<ProgressEntry[]>([])
   const [loading, setLoading] = useState(true)
+  const [syncMeta, setSyncMeta] = useState<SyncMeta>(getSyncMeta())
 
   const refresh = useCallback(async () => {
     const [b, p] = await Promise.all([getAllBooks(), getAllProgress()])
     setBooks(b)
     setProgress(p)
+    setSyncMeta(getSyncMeta())
   }, [])
+
+  const syncNow = useCallback(async () => {
+    if (!hasSyncConfigured(loadSyncSettings())) return
+    await runSync().catch(() => undefined)
+    await refresh()
+  }, [refresh])
 
   useEffect(() => {
     let active = true
@@ -45,9 +63,11 @@ export function BooksProvider({ children }: { children: ReactNode }) {
       void runSync().then(refresh)
     }
     window.addEventListener('online', onOnline)
+    const tick = window.setInterval(() => setSyncMeta(getSyncMeta()), 400)
     return () => {
       active = false
       window.removeEventListener('online', onOnline)
+      window.clearInterval(tick)
     }
   }, [refresh])
 
@@ -62,9 +82,35 @@ export function BooksProvider({ children }: { children: ReactNode }) {
     [books],
   )
 
+  const progressForBook = useCallback(
+    (id: string) =>
+      progress
+        .filter((p) => p.livro_id === id)
+        .sort((a, b) => a.data.localeCompare(b.data)),
+    [progress],
+  )
+
   const value = useMemo(
-    () => ({ books, progress, loading, refresh, booksByStatus }),
-    [books, progress, loading, refresh, booksByStatus],
+    () => ({
+      books,
+      progress,
+      loading,
+      syncMeta,
+      refresh,
+      syncNow,
+      booksByStatus,
+      progressForBook,
+    }),
+    [
+      books,
+      progress,
+      loading,
+      syncMeta,
+      refresh,
+      syncNow,
+      booksByStatus,
+      progressForBook,
+    ],
   )
 
   return (

@@ -40,7 +40,7 @@ test('captura telas principais', async ({ page }) => {
     }
 
     await page.getByRole('button', { name: 'Lendo' }).click()
-    await page.locator('.k-list-item').filter({ hasText: 'O Hobbit' }).click()
+    await page.getByText('O Hobbit').first().click()
     await expect(page.getByText(/Página \d+ de/)).toBeVisible()
     await snap(page, `detalhe-livro-${mode}.png`, mode)
     await page.getByText('Voltar').click()

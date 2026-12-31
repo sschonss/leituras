@@ -73,11 +73,44 @@ test('atualiza pagina', async ({ page }) => {
 
 test('offline mantém dados', async ({ page, context }) => {
   await openBook(page, 'demo-dom-casmurro')
-  await expect(page.getByText('Dom Casmurro')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Dom Casmurro' })).toBeVisible()
   await context.setOffline(true)
   await page.evaluate(() => window.location.reload())
-  await expect(page.getByText('Dom Casmurro')).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByRole('heading', { name: 'Dom Casmurro' })).toBeVisible({
+    timeout: 15_000,
+  })
   await context.setOffline(false)
+})
+
+test('fluxo terminei pede avaliação', async ({ page }) => {
+  await openBook(page, 'demo-hobbit')
+  await page.getByRole('button', { name: 'Terminei' }).click()
+  const dlg = page.locator('.k-dialog')
+  await expect(dlg).toBeVisible()
+  await dlg.getByRole('group', { name: 'Nota' }).getByRole('button').nth(4).click()
+  await expect(page.locator('p').filter({ hasText: 'Lidos' })).toBeVisible()
+})
+
+test('exporta e importa csv', async ({ page }) => {
+  await gotoHome(page)
+  await page.getByRole('link', { name: 'Ajustes' }).click()
+  const downloadPromise = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Exportar CSV' }).click()
+  const download = await downloadPromise
+  expect(download.suggestedFilename()).toMatch(/leituras-.*\.csv/)
+
+  const csv =
+    'id,isbn,titulo,autores,capa,paginas,editora,publicado_em,idioma,categorias,descricao,status,ordem,pagina_atual,nota,resenha,inicio,fim,criado_em,atualizado_em\n' +
+    'csv-test-1,,Importado CSV,Autor CSV,,120,,,,,,quero_ler,0,0,,,,,,'
+  await page.locator('input[type=file]').setInputFiles({
+    name: 'leituras.csv',
+    mimeType: 'text/csv',
+    buffer: Buffer.from(csv, 'utf-8'),
+  })
+  await expect(page.getByText(/importado/i)).toBeVisible()
+  await page.getByRole('link', { name: 'Biblioteca' }).click()
+  await page.getByRole('button', { name: 'Quero ler' }).click()
+  await expect(page.getByRole('button', { name: /Importado CSV/ }).first()).toBeVisible()
 })
 
 test('sincroniza com endpoint mockado', async ({ page }) => {
@@ -95,7 +128,7 @@ test('sincroniza com endpoint mockado', async ({ page }) => {
   await gotoHome(page)
   await page.getByRole('link', { name: 'Ajustes' }).click()
   await page.getByPlaceholder('https://script.google.com/').fill('https://script.example/exec')
-  await page.locator('input[type=password]').fill('tok')
+  await page.locator('#sync-token').fill('tok')
   await page.getByRole('button', { name: 'Salvar' }).click()
   await page.getByRole('button', { name: 'Testar conexão' }).click()
   await expect(page.getByText('Conexão OK')).toBeVisible()

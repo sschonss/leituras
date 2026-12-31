@@ -39,3 +39,14 @@ body {
 .cover-shadow {
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
 }
+
+button,
+.k-list-item,
+.k-button {
+  transition: transform 0.12s ease, opacity 0.12s ease;
+}
+
+button:active:not(:disabled),
+.k-button:active {
+  transform: scale(0.97);
+}

@@ -1,3 +1,5 @@
+import { loadAppSettings } from '../lib/appSettings'
+
 export interface VolumeResult {
   id: string
   titulo: string
@@ -10,6 +12,10 @@ export interface VolumeResult {
   categorias: string
   descricao: string
   isbn: string
+}
+
+export class GoogleBooksQuotaError extends Error {
+  override name = 'GoogleBooksQuotaError'
 }
 
 interface GoogleVolume {
@@ -68,9 +74,12 @@ export async function searchGoogleBooks(
   }
   const q = encodeURIComponent(query.trim())
   if (!q) return []
-  const url = `https://www.googleapis.com/books/v1/volumes?q=${q}&maxResults=12&langRestrict=pt`
+  const key = loadAppSettings().googleBooksApiKey
+  const keyParam = key ? `&key=${encodeURIComponent(key)}` : ''
+  const url = `https://www.googleapis.com/books/v1/volumes?q=${q}&maxResults=12&langRestrict=pt${keyParam}`
   const res = await fetchImpl(url)
-  if (!res.ok) return []
+  if (res.status === 429) throw new GoogleBooksQuotaError()
+  if (!res.ok) throw new Error(`google-books-${res.status}`)
   const data = (await res.json()) as { items?: GoogleVolume[] }
   return (data.items ?? []).map(mapGoogleVolume).filter((v) => v.titulo)
 }
